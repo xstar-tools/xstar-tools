@@ -1,6 +1,6 @@
 # xstar-tools
 
-Python/C++ tools for XSTAR atomic data and high-performance runtimes
+**Tools for X-ray Photoionization Modeling and Spectral Analysis Using XSTAR Atomic Data**
 
 [![PyPI](https://img.shields.io/pypi/v/xstar-tools.svg)](https://pypi.org/project/xstar-tools/)
 [![Conda Version](https://img.shields.io/conda/vn/conda-forge/xstar-tools.svg)](https://anaconda.org/conda-forge/xstar-tools)
