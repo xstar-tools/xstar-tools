@@ -5,8 +5,10 @@ Python/C++ tools for XSTAR atomic data and high-performance runtimes
 [![PyPI](https://img.shields.io/pypi/v/xstar-tools.svg)](https://pypi.org/project/xstar-tools/)
 [![Conda Version](https://img.shields.io/conda/vn/conda-forge/xstar-tools.svg)](https://anaconda.org/conda-forge/xstar-tools)
 [![Conda Platforms](https://img.shields.io/conda/pn/conda-forge/xstar-tools.svg)](https://anaconda.org/conda-forge/xstar-tools)
+[![Documentation](https://readthedocs.org/projects/xstar-tools/badge/?version=latest)](https://xstar-tools.readthedocs.io/en/latest/)
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
 
-[Documentation](https://xstar-tools.readthedocs.io/) · [Download PDF](https://xstar-tools.readthedocs.io/_/downloads/en/latest/pdf/)
+[Documentation](https://xstar-tools.readthedocs.io/) · [Download PDF](https://xstar-tools.readthedocs.io/_/downloads/en/latest/pdf/) · [PyPI](https://pypi.org/project/xstar-tools/) · [Conda-forge](https://anaconda.org/channels/conda-forge/packages/xstar-tools/overview) · [Source repository](https://github.com/xstar-tools/xstar-tools)
 
 **xstar-tools** is a Python/C++ implementation of X-ray photoionization calculations using the [XSTAR atomic database](https://ui.adsabs.harvard.edu/abs/2001ApJS..134..139B/abstract). It provides Python/C++ tools for the XSTAR atomic data and high-performance runtime. The scientific oracle remains the official [XSTAR](https://heasarc.gsfc.nasa.gov/docs/software/xstar/xstar.html) FORTRAN program (version 2.59g) originally developed by [Timothy Kallman](https://ui.adsabs.harvard.edu/abs/2001ApJS..133..221K/abstract) and distributed through the [HEASoft](https://heasarc.gsfc.nasa.gov/docs/software/lheasoft/) software package by NASA's High Energy Astrophysics Science Archive Research Center ([HEASARC](https://heasarc.gsfc.nasa.gov)). The XSTAR atomic database ([`atdb.fits`](https://heasarc.gsfc.nasa.gov/FTP/software/lheasoft/lheasoft6.36/heasoft-6.36/ftools/xstar/data/)) is not bundled with the package; it remains external and is discovered through the documented data-path contract.
 
