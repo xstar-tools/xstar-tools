@@ -1,7 +1,7 @@
 /* Custom RTD sidebar branding. */
 
 .wy-side-nav-search > a::after {
-    content: "X-ray Spectral Analysis Tools for the XSTAR Atomic Data";
+    content: "Tools for X-ray Photoionization Modeling and Spectral Analysis Using XSTAR Atomic Data";
     display: block;
     margin-top: 0.35rem;
     padding: 0 0.25rem;
