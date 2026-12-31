@@ -157,22 +157,88 @@ Code & Physical role \\
 \subsubsection{Data-type catalog}\label{data-type-catalog}
 
 The table covers \textbf{every dispatch slot 1--102} in the project's
-source-correspondence registry (\texttt{ucalc.py}), plus type 103
+source-correspondence registry (\xtcode{ucalc.\allowbreak{}py}), plus type 103
 reported in the archived implementation guide. The supplied XSTAR Manual
-§12.1.2 and Mendoza et al.~Appendix A describe the modern subsets; the
-other named formats are retained from the archived guide and the source
-registry. Unassigned slots are shown explicitly rather than inventing
-processes. A rate exit means the translated source registry identifies a
-metadata, reserved or bypass branch (including 26 and 32); it does not
-mean the record is absent or irrelevant to other routines. This
-classification is not a list of implemented or active C++ kernels. The
-exact executable authority remains the qualified Fortran 2.59g source
-and acceptance evidence, not older descriptive labels.
+§12.1.2 and Mendoza et al.~Appendix A describe the modern subsets; other
+named formats are retained from the archived guide and source registry.
+Unassigned slots are shown explicitly rather than inventing processes. A
+rate exit in the reference classification describes a source metadata,
+reserved or bypass branch; it is not by itself a C++ support assessment.
+
+\paragraph{Native C++ support and production use
+(v0.6.91.5)}\label{native-c-support-and-production-use-v0.6.91.5}
+
+The last column is audited directly against the shipped C++ source
+(science revision \xtcode{0.\allowbreak{}6.\allowbreak{}90.\allowbreak{}5.\allowbreak{}5}), not inferred from the manual,
+Python dispatcher, or a historical prototype. The production path in
+\xtcode{xstar\_\allowbreak{}standalone.\allowbreak{}cpp} calls \xtcode{lower\_\allowbreak{}atdb\_\allowbreak{}in\_\allowbreak{}memory} in
+\xtcode{xstar\_\allowbreak{}atdb\_\allowbreak{}runtime.\allowbreak{}cpp}. That function builds source pointer
+chains and selects records from elements with positive physical
+abundance. Its \xtcode{kActiveTypes} set admits \textbf{78 data-type
+codes}; the lowerer and native fixed-state evaluator divide these into
+the following categories:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Native typed:} 32 codes from \xtcode{kLegacyActiveTypes}
+  (including type 49). The lowerer maps them to the corresponding native
+  opcode, whose case is present in \xtcode{local\_\allowbreak{}zone\_\allowbreak{}engine.\allowbreak{}cpp}.
+\item
+  \textbf{Native generic:} 41 rate-capable codes handled by native C++
+  opcode 200 (\xtcode{SOURCE\_\allowbreak{}UCALC\_\allowbreak{}GENERIC}), with explicit data-type
+  cases in both the lowerer and evaluator. These are not Python
+  fallbacks.
+\item
+  \textbf{Native alias:} types 52 and 91 use native opcodes 59 and 50,
+  respectively, while retaining the original data-type identity.
+\item
+  \textbf{Admitted; zero-rate:} types 26 and 32, plus type 6 (level
+  metadata). All three are admitted and lowered, but the generic
+  evaluator performs an explicit source-compatible zero-rate exit; they
+  are not additional rate formulas.
+\item
+  \textbf{Metadata (RT):} consumed through the structural rate-type (RT)
+  chains rather than the native rate evaluator. Types 13 and 14 describe
+  element and ion records (RT 11 and 12); types 6 and 83 describe levels
+  (RT 13). The native \xtcode{build\_\allowbreak{}pointers} and \xtcode{level\_\allowbreak{}table}
+  readers use the rate type and appropriate payload, not a separate
+  data-type dispatch. Type 78 is historically described as Auger level
+  metadata; the source has no type-78-specific handler, so only a
+  structurally valid metadata record under RT 11--13 could be consumed
+  through those generic readers.
+\item
+  \textbf{Not admitted:} the code is absent from the native executable
+  data-type set. An encountered nonmetadata record of that data type in
+  a selected element is rejected as unsupported, not silently evaluated
+  as zero. A metadata record under RT 11--13 is exempt from that
+  rejection; this is not blanket support for arbitrary payloads. Type
+  103 is outside the admitted set and is retained for historical
+  reference only.
+\end{itemize}
+
+There are therefore 75 rate-capable codes (32 typed + 41 generic + 2
+aliases) and three admitted zero-rate codes, not 78 independently
+nonzero physical rate kernels. Type 49 also has a record-level source
+early-exit path (opcode 201) when the initial local endpoint is invalid
+or outside the permitted bound levels, or the real payload is empty.
+This is the accepted Mn/Type-49 science-refreeze behavior; valid type-49
+records still use the typed kernel.
+
+\textbf{Use is conditional.} A native rate-capable label means it can
+participate in the production calculation when an appropriate record
+exists in the external \xtcode{atdb.\allowbreak{}fits} and passes the abundance,
+ion/level-selection, caller and source branch gates. It does not show
+that the installed database contains that type, that a particular model
+visits it, or that its rate is nonzero. This source audit does not claim
+a fresh runtime inventory: the external ATDB and a matched production
+run were not supplied for this documentation update.
 
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.085}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.655}}
-  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.260}}@{}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.07}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.46}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.22}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.25}}@{}}
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 Type
@@ -180,191 +246,259 @@ Type
 Payload or process
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Reference / source classification
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xstar-cpp support / use
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
 01 & radiative recombination rate coefficient (Aldrovandi \& Pequignot)
-& Manual / Atoms \\
+& Manual / Atoms & Native typed \\
 02 & H0 charge-exchange recombination rate coefficient (Kingdon \&
-Ferland) & Manual / Atoms \\
+Ferland) & Manual / Atoms & Native typed \\
 03 & autoionization rate (Hamilton, Sarazin \& Chevalier; historical
-source type) & Historical / source \\
+source type) & Historical / source & Native generic \\
 04 & bound-bound radiative line data (Mendoza; Raymond \& Smith;
-historical source type) & Historical / source \\
+historical source type) & Historical / source & Native generic \\
 05 & two-photon collisional transition data (historical source type) &
-Historical / source \\
-06 & level data / level attributes & Manual / Atoms \\
+Historical / source & Native generic \\
+06 & level data / level attributes & Manual / Atoms & Metadata +
+zero-rate \\
 07 & dielectronic recombination rate coefficient (Aldrovandi \&
-Pequignot) & Manual / Atoms \\
+Pequignot) & Manual / Atoms & Native typed \\
 08 & dielectronic recombination rate coefficient (Arnaud \& Raymond;
-historical source type) & Historical / source \\
+historical source type) & Historical / source & Native generic \\
 09 & H0 charge exchange (Kingdon \& Ferland; includes the source He/H0
-convention where applicable) & Historical / source \\
+convention where applicable) & Historical / source & Native typed \\
 10 & H+ charge-transfer ionization (Kingdon \& Ferland) & Historical /
-source \\
+source & Native typed \\
 11 & two-photon radiative data (historical source type) & Historical /
-source \\
+source & Native generic \\
 12 & photoionization of excited levels: hydrogenic (historical source
-type) & Historical / source \\
-13 & element data / metadata & Historical / source; rate exit \\
+type) & Historical / source & Native generic \\
+13 & element data / metadata & Historical / source; rate exit & Metadata
+(RT 11) \\
 14 & ion data; current manual: ionization potential and ion identity &
-Manual / Atoms; rate exit \\
-15 & photoionization: Barfield, Koontz \& Huebner & Historical /
-source \\
-16 & collisional ionization: Arnaud \& Raymond & Historical / source \\
-17 & hydrogenic collisional excitation: Cota & Historical / source \\
-18 & hydrogenic radiative recombination: Cota & Historical / source \\
-19 & photoionization: HULLAC & Historical / source \\
+Manual / Atoms; rate exit & Metadata (RT 12) \\
+15 & photoionization: Barfield, Koontz \& Huebner & Historical / source
+& Native generic \\
+16 & collisional ionization: Arnaud \& Raymond & Historical / source &
+Native generic \\
+17 & hydrogenic collisional excitation: Cota & Historical / source &
+Native generic \\
+18 & hydrogenic radiative recombination: Cota & Historical / source &
+Native generic \\
+19 & photoionization: HULLAC & Historical / source & Native generic \\
 20 & H+ charge-transfer ionization (Kingdon \& Ferland total-rate form)
-& Historical / source \\
+& Historical / source & Native generic \\
 21 & H charge exchange: Dalgarno \& Butler (literal current
-\texttt{ucalc.f90}; historical \texttt{kdesc} text is stale) &
-Historical / source \\
+\xtcode{ucalc.\allowbreak{}f90}; historical \xtcode{kdesc} text is stale) &
+Historical / source & Native generic \\
 22 & dielectronic recombination rate coefficient: Storey & Manual /
-Atoms \\
-23 & photoionization of excited levels: Clark & Historical / source \\
+Atoms & Native generic \\
+23 & photoionization of excited levels: Clark & Historical / source &
+Native generic \\
 24 & Auxiliary Clark photoionization record & Historical / source; rate
-exit \\
-25 & collisional ionization: Raymond \& Smith & Historical / source \\
+exit & Not admitted \\
+25 & collisional ionization: Raymond \& Smith & Historical / source &
+Native generic \\
 26 & Historical Cota hydrogenic collisional ionization & Historical /
-source; rate exit \\
-27 & hydrogenic photoionization & Historical / source \\
+source; rate exit & Admitted; zero-rate \\
+27 & hydrogenic photoionization & Historical / source & Native
+generic \\
 28 & bound-bound collisional line data: Mendoza; Raymond \& Smith &
-Historical / source \\
+Historical / source & Native generic \\
 29 & Reserved scaled-hydrogenic collisional-ionization label &
-Historical / source; rate exit \\
+Historical / source; rate exit & Not admitted \\
 30 & total hydrogenic radiative recombination (Gould \& Thakur) & Manual
-/ Atoms \\
-31 & line data without explicit levels & Historical / source \\
+/ Atoms & Native typed \\
+31 & line data without explicit levels & Historical / source & Native
+generic \\
 32 & Historical Cota collisional ionization & Historical / source; rate
-exit \\
-33 & bound-bound collisional line data: HULLAC & Historical / source \\
+exit & Admitted; zero-rate \\
+33 & bound-bound collisional line data: HULLAC & Historical / source &
+Native generic \\
 34 & bound-bound radiative line data: Mendoza; Raymond \& Smith &
-Historical / source \\
-35 & tabulated BKH photoionization & Historical / source \\
+Historical / source & Native generic \\
+35 & tabulated BKH photoionization & Historical / source & Native
+generic \\
 36 & hydrogenic excited-level photoionization without explicit level &
-Historical / source \\
+Historical / source & Native generic \\
 37 & Badnell Fe 3p/q dielectronic-recombination data (historical source
-type) & Historical / source \\
+type) & Historical / source & Native generic \\
 38 & total radiative recombination coefficient: Badnell / AMDPP & Manual
-/ Atoms \\
+/ Atoms & Native typed \\
 39 & total dielectronic recombination coefficient: Badnell / AMDPP &
-Manual / Atoms \\
-40 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
-41 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
-42 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+Manual / Atoms & Native typed \\
+40 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
+41 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
+42 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
 43 & Historical total photoionization table & Historical / source; rate
-exit \\
-44 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
-45 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
-46 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
-47 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
-48 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+exit & Not admitted \\
+44 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
+45 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
+46 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
+47 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
+48 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
 49 & partial inner-shell photoionization cross sections (OP format) &
-Manual / Atoms \\
+Manual / Atoms & Native typed; conditional exit \\
 50 & bound-bound line radiation rates (OP/CHIANTI-compatible format) &
-Manual / Atoms \\
+Manual / Atoms & Native typed \\
 51 & electron-impact effective collision strengths (OP/CHIANTI
-Burgess-Tully format) & Manual / Atoms \\
+Burgess-Tully format) & Manual / Atoms & Native typed \\
 52 & Verner photoionization form; source alias of 59 (rate type 7) &
-Historical / source \\
-53 & TOPbase/OP partial photoionization cross sections & Manual /
-Atoms \\
+Historical / source & Native alias to 59 \\
+53 & TOPbase/OP partial photoionization cross sections & Manual / Atoms
+& Native typed \\
 54 & Radiative probability computed using quantum-defect or hydrogenic
-theory & Manual / Atoms \\
+theory & Manual / Atoms & Native typed \\
 55 & hydrogenic photoionization cross sections, Bautista format &
-Historical / source \\
+Historical / source & Native generic \\
 56 & tabulated electron-impact effective collision strengths, Bautista
-format & Manual / Atoms \\
+format & Manual / Atoms & Native typed \\
 57 & effective ion charge used for collisional-ionization rates & Manual
-/ Atoms \\
+/ Atoms & Native typed \\
 58 & Historical hydrogenic recombination/cascade form & Historical /
-source; rate exit \\
-59 & Verner partial photoionization cross sections & Manual / Atoms \\
+source; rate exit & Not admitted \\
+59 & Verner partial photoionization cross sections & Manual / Atoms &
+Native typed \\
 60 & analytic H-like effective collision strengths (Callaway/Calloway
-form) & Manual / Atoms \\
+form) & Manual / Atoms & Native typed \\
 61 & Historical Bautista collision form for non-hydrogenic ions &
-Historical / source; rate exit \\
+Historical / source; rate exit & Not admitted \\
 62 & analytic H-like effective collision strengths (Callaway/Calloway
-alias family) & Manual / Atoms \\
+alias family) & Manual / Atoms & Native typed \\
 63 & collisional transition probability Cik computed by quantum-defect
-theory or hydrogenic approximation & Manual / Atoms \\
+theory or hydrogenic approximation & Manual / Atoms & Native typed \\
 64 & hydrogenic photoionization cross sections, Bautista format &
-Historical / source \\
+Historical / source & Native generic \\
 65 & effective ion charge used for collisional-ionization rates &
-Historical / source \\
+Historical / source & Native generic \\
 66 & fits to fine-structure collision strengths for He-like ions &
-Manual / Atoms \\
+Manual / Atoms & Native typed \\
 67 & effective collision strengths for He-like ions (Keenan et al.) &
-Manual / Atoms \\
+Manual / Atoms & Native generic \\
 68 & He-like effective collision strengths (Zhang \& Sampson) & Manual /
-Atoms \\
+Atoms & Native typed \\
 69 & He-like LS collision-strength fit (Kato \& Nakazaki) & Manual /
-Atoms \\
+Atoms & Native typed \\
 70 & coefficients for recombination and photoionization cross sections
-of superlevels; recombination table stored in log form & Manual /
-Atoms \\
+of superlevels; recombination table stored in log form & Manual / Atoms
+& Native generic \\
 71 & radiative transition rates from superlevels to spectroscopic levels
-& Manual / Atoms \\
-72 & autoionization rates for satellite levels & Manual / Atoms \\
+& Manual / Atoms & Native typed \\
+72 & autoionization rates for satellite levels & Manual / Atoms & Native
+typed \\
 73 & effective-collision-strength fit for satellite levels of He-like
-ions & Manual / Atoms \\
+ions & Manual / Atoms & Native typed \\
 74 & delta-function photoionization contributions used to reproduce
-dielectronic recombination & Manual / Atoms \\
-75 & autoionization data for Fe XXIV satellite levels & Manual /
-Atoms \\
-76 & two-photon radiation/decay rate; \texttt{ucalc.f90} also constructs
-the normalized two-photon continuum side effect & Manual / Atoms \\
+dielectronic recombination & Manual / Atoms & Native typed \\
+75 & autoionization data for Fe XXIV satellite levels & Manual / Atoms &
+Native generic \\
+76 & two-photon radiation/decay rate; \xtcode{ucalc.\allowbreak{}f90} also constructs
+the normalized two-photon continuum side effect & Manual / Atoms &
+Native typed \\
 77 & collisional transition rates from superlevels to spectroscopic
-levels (partner of Type 71) & Manual / Atoms \\
+levels (partner of Type 71) & Manual / Atoms & Native typed \\
 78 & Auger level data / metadata (historical source type) & Historical /
-source; rate exit \\
-79 & fluorescence line data & Historical / source \\
+source; rate exit & No rate handler; see metadata note \\
+79 & fluorescence line data & Historical / source & Native generic \\
 80 & ground-state collisional-ionization rates for Fe and Ni &
-Historical / source; rate exit \\
-81 & Fe XIX collision strengths (Bhatia) & Manual / Atoms \\
-82 & Fe UTA radiative decay rates & Manual / Atoms \\
-83 & Fe UTA level data & Manual / Atoms; rate exit \\
+Historical / source; rate exit & Not admitted \\
+81 & Fe XIX collision strengths (Bhatia) & Manual / Atoms & Native
+generic \\
+82 & Fe UTA radiative decay rates & Manual / Atoms & Native generic \\
+83 & Fe UTA level data & Manual / Atoms; rate exit & Metadata (RT 13) \\
 84 & Binned Fe K-shell cross section with spectator-Auger structure &
-Historical / source; rate exit \\
+Historical / source; rate exit & Not admitted \\
 85 & Iron-K photoionization cross sections with spectator-Auger
-resonances summed & Manual / Atoms \\
+resonances summed & Manual / Atoms & Native generic \\
 86 & radiative and Auger widths of K-vacancy levels / Iron-K Auger data
-& Manual / Atoms \\
-87 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+& Manual / Atoms & Native typed \\
+87 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
 88 & damped-excess photoionization cross section leaving the parent ion
 in \texttt{superlevel\_{[}K{]}} (inner-shell resonance-excitation
-opacity) & Manual / Atoms \\
+opacity) & Manual / Atoms & Native typed \\
 89 & SAF bound-bound radiative line data; same Type-50 arithmetic &
-Historical / source \\
-90 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
-91 & APED line radiative data; source alias of 50 & Manual / Atoms \\
-92 & APED collision strengths & Manual / Atoms \\
+Historical / source & Native generic \\
+90 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
+91 & APED line radiative data; source alias of 50 & Manual / Atoms &
+Native alias to 50 \\
+92 & APED collision strengths & Manual / Atoms & Native generic \\
 93 & Historical OP power-law photoionization form 1 & Historical /
-source; rate exit \\
+source; rate exit & Not admitted \\
 94 & Historical OP power-law photoionization form 2 & Historical /
-source; rate exit \\
+source; rate exit & Not admitted \\
 95 & collisional-ionization rates (Bryans et al.; total and
-level-to-level forms) & Manual / Atoms \\
+level-to-level forms) & Manual / Atoms & Native typed \\
 96 & Fe XXIV satellite emission/autoionization data from Safranova &
-Historical / source \\
+Historical / source & Native generic \\
 97 & inner-shell collisional-ionization rates (Palmeri 2016) &
-Historical / source \\
+Historical / source & Native generic \\
 98 & CHIANTI 2016 electron-impact effective collision strengths & Manual
-/ Atoms \\
+/ Atoms & Native generic \\
 99 & coefficients for recombination and photoionization cross sections
 of superlevels; linear recombination table; current source dispatch uses
-the Type-70/calt70 family & Manual / Atoms \\
-100 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+the Type-70/calt70 family & Manual / Atoms & Native typed \\
+100 & Reserved or undocumented dispatch slot & Unassigned; rate exit &
+Not admitted \\
 101 & SPEX tabulated electron-collision data, analogous to Type 56 &
-Historical / source \\
+Historical / source & Native generic \\
 102 & SPEX analytic electron-collision data, analogous to Type 51 &
-Historical / source \\
+Historical / source & Native generic \\
 103 & CHIANTI radiative rates (reported in the archived guide; not in
-supplied Chapter 12 or 1--102 source registry) & Archived only \\
+supplied Chapter 12 or 1--102 source registry) & Archived only & Not
+supported (archived) \\
 \end{longtable}
+
+\paragraph{Checking the types present in a specific
+calculation}\label{checking-the-types-present-in-a-specific-calculation}
+
+For a real-model inventory, the low-level diagnostic production
+interface supports \xtcode{--emit-lowered-case}. With a native
+parameter envelope (for example, saved via the public frontend's
+\xtcode{--parameters-out} option), use:
+
+\begin{lstlisting}[language=bash]
+xstar_cpp run-production --parameters parameters.json \
+  --output-dir run_atdb_audit --emit-lowered-case
+awk -F, 'NR>1 {print $6}' \
+  run_atdb_audit/standalone_diagnostics/lowered_program/records.csv \
+  | sort -n | uniq -c
+\end{lstlisting}
+
+The sixth field of this CSV is the original data type; the fifth is the
+lowered opcode. The output counts \textbf{admitted records for the
+selected model}, not nonzero physical contributions. It excludes
+structural records not lowered into the rate program. The fixed-state
+diagnostic interface can additionally write
+\xtcode{visited\_\allowbreak{}records.\allowbreak{}csv} using
+\xtcode{xstar\_\allowbreak{}fixed\_\allowbreak{}state\_\allowbreak{}write\_\allowbreak{}visited\_\allowbreak{}report\_\allowbreak{}v1}; these are
+traversal counts derived from the execution plan rather than evidence
+that every rate was nonzero. Per-record rate and matrix diagnostics at a
+matched local state are needed to distinguish actual nonzero
+contributions from source-zero or inactive records.
+
+\textbf{C++ source references:} \xtcode{xstar\_\allowbreak{}atdb\_\allowbreak{}runtime.\allowbreak{}cpp}:
+\xtcode{kActiveTypes}, \xtcode{kLegacyActiveTypes},
+\xtcode{build\_\allowbreak{}pointers}, \xtcode{level\_\allowbreak{}table}, \xtcode{lower\_\allowbreak{}record},
+\xtcode{lower\_\allowbreak{}atdb\_\allowbreak{}in\_\allowbreak{}memory}; \xtcode{xstar\_\allowbreak{}local\_\allowbreak{}zone\_\allowbreak{}engine.\allowbreak{}h}:
+\xtcode{xstar\_\allowbreak{}fixed\_\allowbreak{}opcode\_\allowbreak{}v1}; \xtcode{local\_\allowbreak{}zone\_\allowbreak{}engine.\allowbreak{}cpp}:
+native opcode switch, generic data-type switch, execution-plan traversal
+counts and visited-report writer; \xtcode{xstar\_\allowbreak{}standalone.\allowbreak{}cpp}:
+production entry point and \xtcode{write\_\allowbreak{}program\_\allowbreak{}diagnostics}. All
+reside in \xtcode{src/\allowbreak{}xstar\_\allowbreak{}tools/\allowbreak{}xstar/\allowbreak{}cpp/\allowbreak{}}.
 
 \subsubsection{Representative record payloads and
 units}\label{representative-record-payloads-and-units}
