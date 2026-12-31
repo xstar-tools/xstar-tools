@@ -1,0 +1,332 @@
+% Standalone print source, adapted from the supplied v0.6.91.5 documentation.
+\phantomsection\label{doc-python-index--python-guide}{}
+
+\section{Python guide}\label{doc-python-index}
+
+The Python interfaces cover two complementary tasks:
+
+\begin{enumerate}
+\item
+  stable orchestration of XSTAR runs through \xtcode{XStarConfig} and \xtcode{run\_\allowbreak{}xstar};
+\item
+  direct inspection and analysis of the packed XSTAR atomic database through \xtcode{XSTARAtomic} and specialist modules.
+\end{enumerate}
+
+They also include readers for XSTAR FITS products and Python wrappers around the native XSTAR2XSPEC planner/table pipeline.
+
+For complete function signatures, class documentation, and docstrings, see the automatically generated \href{https://xstar-tools.readthedocs.io/en/latest/api/index.html}{Python API reference} in the online Sphinx documentation. This printed guide focuses on practical workflows and examples.
+
+\phantomsection\label{doc-python-execution--running-xstar-from-python}{}
+
+\subsection{Running XSTAR from Python}\label{doc-python-execution}
+
+The stable application API is exported from \xtcode{xstar\_\allowbreak{}tools}:
+
+\begin{lstlisting}[language=Python]
+from xstar_tools import BackendMode, XStarConfig, XStarData, run_xstar
+\end{lstlisting}
+
+\subsubsection{\texorpdfstring{From \xtcode{xstar.\allowbreak{}par}}{From }}\label{doc-python-execution--from-xstar-par}
+
+\begin{lstlisting}[language=Python]
+from xstar_tools import XStarConfig, run_xstar
+
+config = XStarConfig.from_par_file(
+    "xstar.par",
+    data_dir="/path/to/xstar/data",
+    output_dir="run1",
+    mode="zone-cpp",
+    threads=1,
+)
+config.validate()
+result = run_xstar(config)
+
+print(result.success)
+print(result.status)
+print(result.runtime_seconds)
+print(result.products.spectrum)
+\end{lstlisting}
+
+\subsubsection{From a parameter mapping}\label{doc-python-execution--from-a-parameter-mapping}
+
+\begin{lstlisting}[language=Python]
+config = XStarConfig.from_mapping(
+    {
+        "spectrum": "pow",
+        "density": "1e12",
+        "column": "1e20",
+        "rlogxi": "1",
+        "npass": "1",
+        "modelname": "python_example",
+    },
+    data_dir="/path/to/xstar/data",
+    output_dir="run_mapping",
+    mode="pure-python",
+)
+\end{lstlisting}
+
+Textual numeric values can be retained as strings when preserving source input spelling matters.
+
+\subsubsection{From an existing FORTRAN run directory}\label{doc-python-execution--from-an-existing-fortran-run-directory}
+
+\begin{lstlisting}[language=Python]
+config = XStarConfig.from_fortran_run_directory(
+    "/path/to/fortran/run",
+    data_dir="/path/to/xstar/data",
+    output_dir="run_from_fortran_inputs",
+    mode="zone-cpp",
+)
+\end{lstlisting}
+
+The directory must contain \xtcode{run\_\allowbreak{}xstar.\allowbreak{}sh}.
+
+\subsubsection{Inspect or serialize the configuration}\label{doc-python-execution--inspect-or-serialize-the-configuration}
+
+\begin{lstlisting}[language=Python]
+mapping = config.parameter_mapping()
+command = config.to_xstar_command()
+config.to_par_file("normalized_xstar.par")
+\end{lstlisting}
+
+\xtcode{validate()} checks the input source, selected execution mode, and local XSTAR data without running the scientific calculation.
+
+\subsubsection{Results}\label{doc-python-execution--results}
+
+\xtcode{run\_\allowbreak{}xstar(XStarConfig(.\allowbreak{}.\allowbreak{}.\allowbreak{}))} returns \xtcode{XStarResult}. Useful fields include:
+
+\begin{lstlisting}[language=Python]
+result.success
+result.status
+result.return_code
+result.output_dir
+result.runtime_seconds
+result.provenance
+result.diagnostics
+result.warnings
+result.products.expected_fits()
+result.products.produced_fits()
+result.as_dict()
+\end{lstlisting}
+
+\xtcode{XStarProducts} provides deterministic paths for the standard XSTAR products, including abundance, line, RRC, continuum, spectrum, detail FITS products, and \xtcode{xout\_\allowbreak{}step.\allowbreak{}log}.
+
+\subsubsection{Output directory policy}\label{doc-python-execution--output-directory-policy}
+
+A non-empty output directory is rejected by default. Use \xtcode{overwrite=\allowbreak{}True} when deliberate replacement is wanted:
+
+\begin{lstlisting}[language=Python]
+config = XStarConfig.from_par_file(
+    "xstar.par",
+    data_dir="/path/to/xstar/data",
+    output_dir="run1",
+    overwrite=True,
+)
+\end{lstlisting}
+
+\subsubsection{Stable modes}\label{doc-python-execution--stable-modes}
+
+\xtcode{BackendMode} exposes \xtcode{PURE\_\allowbreak{}PYTHON}, \xtcode{ZONE\_\allowbreak{}PYTHON}, \xtcode{ZONE\_\allowbreak{}CPP}, \xtcode{ZONE\_\allowbreak{}ALL}, and \xtcode{XSTAR\_\allowbreak{}CPP}. \xtcode{ExecutionMode} is also exported for the underlying execution classification; applications normally choose \xtcode{BackendMode}/its string values through \xtcode{XStarConfig}.
+
+The older keyword-style call remains available for compatibility:
+
+\begin{lstlisting}[language=Python]
+run_xstar(mode="zone-cpp", run_script="run_xstar.sh", atdb_path="/path/to/atdb.fits")
+\end{lstlisting}
+
+New applications should prefer the \xtcode{XStarConfig} form because it returns the typed \xtcode{XStarResult} contract.
+
+\phantomsection\label{doc-python-atomic_database--atomic-database-api}{}
+
+\subsection{Atomic database API}\label{doc-python-atomic_database}
+
+\xtcode{XSTARAtomic} is the high-level Python interface to XSTAR's packed \xtcode{atdb.\allowbreak{}fits} database:
+
+\begin{lstlisting}[language=Python]
+from xstar_tools.api import XSTARAtomic
+
+with XSTARAtomic("/path/to/atdb.fits") as atomic:
+    print(atomic.summary())
+\end{lstlisting}
+
+By default the record/element/ion index is built at construction time. For repeated work, an NPZ index cache can be enabled:
+
+\begin{lstlisting}[language=Python]
+atomic = XSTARAtomic(
+    "/path/to/atdb.fits",
+    index_cache=True,
+    index_cache_format="npz",
+)
+\end{lstlisting}
+
+\subsubsection{Ion selection}\label{doc-python-atomic_database--ion-selection}
+
+Ion selectors accept normal element/ion notation supported by \xtcode{parse\_\allowbreak{}ion}. Typical calls are:
+
+\begin{lstlisting}[language=Python]
+levels = atomic.levels("O VII")
+lines = atomic.lines("O VIII", wavelength=(18.8, 19.1), slim=True)
+wavelengths = atomic.get_wavelengths("Ne IX")
+line = atomic.match_line("O VIII", wavelength=18.97)
+\end{lstlisting}
+
+\subsubsection{Photoionization}\label{doc-python-atomic_database--photoionization}
+
+\begin{lstlisting}[language=Python]
+photo = atomic.photoionization(
+    "O VII",
+    threshold_ev=(500.0, 1000.0),
+    include_grid=True,
+)
+\end{lstlisting}
+
+With \xtcode{include\_\allowbreak{}grid=\allowbreak{}True}, the result contains \xtcode{summary} and matching raw grid rows.
+
+\subsubsection{Collisions}\label{doc-python-atomic_database--collisions}
+
+\begin{lstlisting}[language=Python]
+collision = atomic.collisions(
+    "O VII",
+    temperatures=[1.0e5, 1.0e6, 1.0e7],
+    include_grid=True,
+)
+print(collision["summary"])
+print(collision["evaluated"])
+\end{lstlisting}
+
+The returned mapping also retains the earlier aliases \xtcode{matches} and \xtcode{evaluated\_\allowbreak{}rates}.
+
+\subsubsection{Recombination and emissivity}\label{doc-python-atomic_database--recombination-and-emissivity}
+
+\begin{lstlisting}[language=Python]
+recomb = atomic.recombination("O VIII", temperatures=[1.0e5, 1.0e6])
+emis = atomic.emissivity("O VII", temperature=1.0e6, electron_density=1.0e10)
+\end{lstlisting}
+
+For convenience, the high-level object also exposes \xtcode{get\_\allowbreak{}recombination}, \xtcode{calc\_\allowbreak{}emissivity}, and \xtcode{calc\_\allowbreak{}triplet} compatibility helpers.
+
+\subsubsection{Population/matrix tools}\label{doc-python-atomic_database--population-matrix-tools}
+
+\begin{lstlisting}[language=Python]
+matrix = atomic.build_matrix("O VII", temperature=1.0e6, electron_density=1.0e10)
+pop = atomic.solve_populations("O VII", temperature=1.0e6, electron_density=1.0e10)
+\end{lstlisting}
+
+These methods delegate to the maintained matrix/solver modules; they do not replace the source-faithful XSTAR run controller.
+
+\subsubsection{Type-50 and XSTAR-run diagnostics}\label{doc-python-atomic_database--type-50-and-xstar-run-diagnostics}
+
+Advanced APIs include:
+
+\begin{lstlisting}[language=Python]
+atomic.type50_rate(...)
+atomic.audit_type50_line_pumping(...)
+atomic.reproduce_xstar_run("/path/to/run", ...)
+atomic.build_xstar_local_target("/path/to/run", ...)
+\end{lstlisting}
+
+These are intended for detailed atomic/rate validation and comparison work. Use the stable execution API in \hyperref[doc-python-execution]{{Running XSTAR from Python}} for ordinary full XSTAR calculations.
+
+\phantomsection\label{doc-python-outputs--reading-xstar-output-products}{}
+
+\subsection{Reading XSTAR output products}\label{doc-python-outputs}
+
+\xtcode{xstar\_\allowbreak{}tools.\allowbreak{}xstar\_\allowbreak{}outputs} provides lightweight readers for standard XSTAR FITS products. Where possible it uses Astropy; selected XSTAR table products also have a small internal FITS fallback for minimal diagnostic environments.
+
+\begin{lstlisting}[language=Python]
+from xstar_tools.xstar_outputs import (
+    list_fits_hdus,
+    read_xout_abundances,
+    read_xout_lines,
+    read_xout_parameters,
+    read_xout_spectra,
+)
+
+lines = read_xout_lines("run1/xout_lines1.fits")
+spectra = read_xout_spectra("run1/xout_spect1.fits")
+params = read_xout_parameters("run1/xout_spect1.fits")
+abund = read_xout_abundances("run1/xout_abund1.fits")
+hdus = list_fits_hdus("run1/xout_spect1.fits")
+\end{lstlisting}
+
+\subsubsection{Generic table access}\label{doc-python-outputs--generic-table-access}
+
+\begin{lstlisting}[language=Python]
+from xstar_tools.xstar_outputs import read_fits_table, read_fits_table_hdus
+
+rows = read_fits_table("run1/xout_lines1.fits", "XSTAR_LINES")
+\end{lstlisting}
+
+\subsubsection{Filtering and CSV conversion}\label{doc-python-outputs--filtering-and-csv-conversion}
+
+\begin{lstlisting}[language=Python]
+from xstar_tools.xstar_outputs import filter_rows, write_csv, write_xout_spectra_csv
+
+selected = filter_rows(lines, ion="O VIII")
+write_csv(selected, "o8_lines.csv")
+write_xout_spectra_csv(spectra, "spectrum.csv")
+\end{lstlisting}
+
+The line-emission columns in XSTAR outputs are model-dependent radiative-transfer quantities. Do not equate them directly with local atomic emissivity coefficients unless the ion fractions, geometry, density, and radiative-transfer assumptions are matched.
+
+A command-line interface is also installed as \xtcode{xstar-\allowbreak{}tools-\allowbreak{}xstar-\allowbreak{}outputs} for conversion/inspection workflows.
+
+\phantomsection\label{doc-python-tables--xstar2xspec-from-python}{}
+
+\subsection{XSTAR2XSPEC from Python}\label{doc-python-tables}
+
+The \xtcode{xstar\_\allowbreak{}tools.\allowbreak{}tables} package wraps the native XSTAR2XSPEC executables without reimplementing their scientific/table semantics in Python.
+
+\begin{lstlisting}[language=Python]
+from xstar_tools.tables import (
+    XSpecTableProducts,
+    build_xspec_tables,
+    build_xstinitable,
+    run_xstar2xspec,
+)
+\end{lstlisting}
+
+\subsubsection{Build the grid plan}\label{doc-python-tables--build-the-grid-plan}
+
+\begin{lstlisting}[language=Python]
+build_xstinitable(
+    input_file="xstinitable.par",
+    data_dir="/path/to/xstar/data",
+    output_dir="grid_plan",
+    xstar="cpp",
+)
+\end{lstlisting}
+
+This creates \xtcode{xstinitable.\allowbreak{}lis} and \xtcode{xstinitable.\allowbreak{}fits}. \xtcode{xstar=\allowbreak{}"fortran"} emits the canonical historical \xtcode{xstar\space{}\allowbreak{}key=\allowbreak{}value} command contract instead of \xtcode{xstar-\allowbreak{}cpp} commands.
+
+\subsubsection{Run the complete pipeline}\label{doc-python-tables--run-the-complete-pipeline}
+
+\begin{lstlisting}[language=Python]
+run_xstar2xspec(
+    input_file="xstinitable.par",
+    data_dir="/path/to/xstar/data",
+    output_dir="table_run",
+    processes=4,
+    restart=True,
+)
+\end{lstlisting}
+
+\xtcode{processes} is local OS-process concurrency, not a thread count and not MPI. The older \xtcode{workers=\allowbreak{}} keyword remains a compatibility alias.
+
+\subsubsection{Build tables from existing spectra}\label{doc-python-tables--build-tables-from-existing-spectra}
+
+\begin{lstlisting}[language=Python]
+build_xspec_tables(
+    "grid_plan/xstinitable.fits",
+    ["job1/xout_spect1.fits", "job2/xout_spect1.fits"],
+    "tables",
+    initable=True,
+)
+
+products = XSpecTableProducts.from_directory("tables")
+print(products.ain)
+print(products.aout)
+print(products.mtable)
+print(products.etable)
+\end{lstlisting}
+
+The input spectra must be supplied in the planner's \xtcode{loopcontrol} order. For new production workflows, use the native/canonical \xtcode{xstinitable.\allowbreak{}fits} contract (\xtcode{initable=\allowbreak{}True}) rather than the older characterization metadata text format.

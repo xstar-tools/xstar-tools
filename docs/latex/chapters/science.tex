@@ -1,0 +1,348 @@
+% Standalone print source, adapted from the supplied v0.6.91.5 documentation.
+\phantomsection\label{doc-science-index--science-guide}{}
+
+\section{Science guide}\label{doc-science-index}
+
+The science documentation explains the algorithms and source correspondence without replacing the canonical executable semantics.
+
+\phantomsection\label{doc-science-algorithm_overview--algorithm-overview}{}
+
+\subsection{Algorithm overview}\label{doc-science-algorithm_overview}
+
+At a high level, a source-faithful XSTAR calculation performs:
+
+\begin{enumerate}
+\item
+  parameter/data initialization and atomic-record pointer construction;
+\item
+  shell/radial controller setup;
+\item
+  local ionization/thermal/rate construction;
+\item
+  statistical-equilibrium matrix assembly and solve for selected ions/levels;
+\item
+  emissivity, opacity, and line/RRC/continuum construction;
+\item
+  radial transfer, convergence, and shell-state updates;
+\item
+  STEP and final FITS publication.
+\end{enumerate}
+
+The exact numerical/discrete semantics are defined by the accepted qualification evidence and canonical XSTAR Fortran source. Literature equations explain the physical model but do not by themselves specify record traversal, numerical kinds, cutoffs, workspace lifetime, publication ordering, or accepted source quirks.
+
+See \xtcode{docs/\allowbreak{}developer/\allowbreak{}fortran\_\allowbreak{}source\_\allowbreak{}map.\allowbreak{}md} for the routine-level map and \xtcode{docs/\allowbreak{}developer/\allowbreak{}python\_\allowbreak{}cpp\_\allowbreak{}fortran\_\allowbreak{}concordance.\allowbreak{}md} for implementation correspondence.
+
+\phantomsection\label{doc-science-rate_data_semantics--data-type-and-rate-type-semantics}{}
+
+\phantomsection\label{doc-science-rate_data_semantics}{}
+\input{chapters/atomic_database}
+
+\input{chapters/physical_model}
+
+\phantomsection\label{doc-science-xstar_references--xstar-scientific-references-and-implementation-correspondence}{}
+
+\subsection{XSTAR scientific references and implementation correspondence}\label{doc-science-xstar_references}
+
+This bibliography/concordance was built from the supplied reference bundle (\xtcode{xstar\_\allowbreak{}references.\allowbreak{}tar.\allowbreak{}gz}, SHA-256 \xtcode{a66718cf3b\allowbreak{}3d831906ed\allowbreak{}640c3bb9a2\allowbreak{}d8e81ac3bc\allowbreak{}dbfd4878d0\allowbreak{}9fc680e661\allowbreak{}6e84}) and the supplied XSTAR 2.59g Fortran source.
+
+\subsubsection{Evidence hierarchy}\label{doc-science-xstar_references--evidence-hierarchy}
+
+For this project, references are interpreted in the following order:
+
+\begin{enumerate}
+\item
+  \textbf{accepted qualification evidence} for behavior already closed in \xtcode{xstar\_\allowbreak{}tools};
+\item
+  \textbf{canonical XSTAR 2.59g executable semantics} for source behavior;
+\item
+  \textbf{papers/manuals} for equations, assumptions, physical interpretation, and provenance.
+\end{enumerate}
+
+A paper is therefore not used to ``correct'' already qualified executable behavior merely because it presents an idealized or older formulation differently.
+
+\subsubsection{Core references}\label{doc-science-xstar_references--core-references}
+
+\paragraph{\texorpdfstring{XSTAR Team, \emph{XSTAR Manual}, Release 2.5x, 20 Dec 2025}{XSTAR Team, XSTAR Manual, Release 2.5x, 20 Dec 2025}}\label{doc-science-xstar_references--xstar-team-xstar-manual-release-2-5x-20-dec-2025}
+
+\textbf{Role:} primary current explanatory manual supplied with the project references.
+
+Important sections for the port:
+
+\begin{landscape}
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.14\linewidth-1.12\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.22\linewidth-1.76\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.23\linewidth-1.84\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.21\linewidth-1.68\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Manual section & Topic / algorithm & Fortran correspondence & Python/\allowbreak{}C++ correspondence & Implementation relation \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+4.1-4.3 & user parameters, hidden controls, density/\allowbreak{}pressure, ionization parameter, step/\allowbreak{}print controls & \xtcode{rread1.\allowbreak{}f90}, top of \xtcode{xstar.\allowbreak{}f90} & parameter normalization in \xtcode{physical\_\allowbreak{}runner.\allowbreak{}py}; native parameter/\allowbreak{}default-real helpers & source-exact for executable conversions/\allowbreak{}default-kind effects; UI representation may differ \\
+5 & output products and \xtcode{xout\_\allowbreak{}step.\allowbreak{}log} & \xtcode{pprint.\allowbreak{}f90}, \xtcode{fstepr*}, \xtcode{writespectra*} & \xtcode{pprint\_\allowbreak{}legacy.\allowbreak{}py}, \xtcode{output\_\allowbreak{}writers.\allowbreak{}py}, \xtcode{xstar\_\allowbreak{}step\_\allowbreak{}log.\allowbreak{}cpp}, \xtcode{xstar\_\allowbreak{}science\_\allowbreak{}fits.\allowbreak{}cpp} & source-equivalent publication; comparator policy is qualification metadata \\
+11.1 & spherical point-source geometry, steady state, inward/\allowbreak{}outward diffuse radiation, local escape probabilities & radial/\allowbreak{}transfer caller in \xtcode{xstar.\allowbreak{}f90}, escape factors in rate/\allowbreak{}emission routines & radial transfer and escape-state modules; native run state & mathematically/\allowbreak{}source equivalent within XSTAR's stated approximation \\
+11.3 & ionization parameter, including \xtcode{xi\space{}\allowbreak{}=\allowbreak{}\space{}\allowbreak{}L/\allowbreak{}\allowbreak{}(n\space{}\allowbreak{}R\textasciicircum{}2)} in the optically thin limit & parameter/\allowbreak{}radius/\allowbreak{}radiation calculation in \xtcode{rread1} and radial state & parameter normalization/\allowbreak{}radiation state & source-exact numerical semantics where source kinds matter \\
+11.4.1 & two-step population algorithm: preliminary ion fractions then full multilevel kinetic matrix & \xtcode{calc\_\allowbreak{}ion\_\allowbreak{}rates}, \xtcode{istruc/\allowbreak{}\allowbreak{}ioneqm}, \xtcode{levwk*}, \xtcode{calc\_\allowbreak{}hmc\_\allowbreak{}ion/\allowbreak{}\allowbreak{}element}, \xtcode{msolvelucy} & \xtcode{ion\_\allowbreak{}balance.\allowbreak{}py}, \xtcode{element\_\allowbreak{}equilibrium.\allowbreak{}py}, fixed-state C++ & source-equivalent; compact representation optimized/\allowbreak{}translated \\
+11.4.4 & thermal equilibrium from heating/\allowbreak{}cooling balance & \xtcode{calc\_\allowbreak{}hmc\_\allowbreak{}all}, \xtcode{dsec}, \xtcode{comp2/\allowbreak{}\allowbreak{}freef/\allowbreak{}\allowbreak{}bremem/\allowbreak{}\allowbreak{}heatf} & \xtcode{local\_\allowbreak{}zone.\allowbreak{}py}, \xtcode{dsec.\allowbreak{}py}, thermal modules/\allowbreak{}kernels & source-exact controller; equivalent/\allowbreak{}optimized leaves \\
+11.5 & recombination-continuum emission and escape & RRC branches in \xtcode{ucalc}, \xtcode{calc\_\allowbreak{}emisab\_\allowbreak{}*}, \xtcode{calc\_\allowbreak{}emis\_\allowbreak{}*}, \xtcode{fstepr3}, \xtcode{writespectra4} & emissivity/\allowbreak{}publication modules and native FITS path & source-equivalent; terminal publication lifetime explicitly qualified \\
+11.5.1 & line emission and escape probabilities; upper-level population times net decay with trapping/\allowbreak{}destruction & line rate/\allowbreak{}emission paths, \xtcode{pescl/\allowbreak{}\allowbreak{}pescv}, Type50/\allowbreak{}line transfer & \xtcode{element\_\allowbreak{}equilibrium}, \xtcode{emergent\_\allowbreak{}emissivity}, C++ line/\allowbreak{}opacity kernels & source-equivalent, Type50 optimized-equivalent \\
+11.6 & continuum emission & \xtcode{freef}, \xtcode{bremem}, recombination/\allowbreak{}two-photon branches & free-free/\allowbreak{}brems/\allowbreak{}emission modules and C++ kernels & mathematically/\allowbreak{}source equivalent \\
+11.6.1 & photoabsorption and Thomson-scattering opacity & bound-free opacity/\allowbreak{}rate paths and continuum opacity assembly & opacity/\allowbreak{}emergent-emissivity/\allowbreak{}native opacity paths & source-equivalent \\
+11.6.2-11.6.5 & shell-by-shell two-stream transfer and iterative passes & \xtcode{step}, \xtcode{trnfrc}, \xtcode{trnfrn}, \xtcode{stpcut}, radial loop in \xtcode{xstar.\allowbreak{}f90} & \xtcode{radial\_\allowbreak{}transfer.\allowbreak{}py}, \xtcode{radial\_\allowbreak{}control.\allowbreak{}py}, native controller & source-exact control/\allowbreak{}predicate intent; object storage differs \\
+11.7 & atomic-process summary & \xtcode{ucalc} data/\allowbreak{}rate-type branches and thermal/\allowbreak{}rate consumers & \xtcode{ucalc.\allowbreak{}py}, rate kernels & source-exact/\allowbreak{}equivalent per qualified data/\allowbreak{}rate type \\
+12.1-12.1.2 & atomic database records; separation of data type from rate type & \xtcode{readtbl}, \xtcode{setptrs}, \xtcode{drd}, \xtcode{ucalc} & \xtcode{atomic\_\allowbreak{}database.\allowbreak{}py}, \xtcode{ucalc.\allowbreak{}py}, native ATDB reader/\allowbreak{}rate kernels & source-exact record identity/\allowbreak{}traversal, optimized storage \\
+12.5 & atomic-data provenance & database content rather than one calculation routine & provenance/\allowbreak{}reporting layer & explanatory/\allowbreak{}provenance only \\
+14.1-14.2 & programming philosophy and flow charts & whole source tree & architecture/\allowbreak{}concordance docs & explanatory; executable source remains authoritative \\
+\end{longtable}
+\endgroup
+\end{landscape}
+
+The manual's population description is especially important: XSTAR first estimates ion fractions using total ionization/recombination rates, filters/selects an adjacent set of significant ions (controlled by \xtcode{critf}), then solves the full kinetic matrix for levels in those ions. That directly corresponds to the split between \xtcode{ion\_\allowbreak{}balance.\allowbreak{}py} and \xtcode{element\_\allowbreak{}equilibrium.\allowbreak{}py}.
+
+The manual also makes the publication/transfer distinction explicit: local radiation used for rates is not identical to every spectrum ultimately exposed to an observer. This supports preserving distinct local, persisted-shell, and final-output ownership in the port.
+
+\paragraph{\texorpdfstring{T. Kallman \& M. Bautista (2001), ``Photoionization and High-Density Gas,'' \emph{ApJS} 133, 221-253}{T. Kallman \& M. Bautista (2001), ``Photoionization and High-Density Gas,'' ApJS 133, 221-253}}\label{doc-science-xstar_references--t-kallman-m-bautista-2001-photoionization-and-high-density-gas-apjs-133-221-253}
+
+\textbf{Scientific topic:} XSTAR v2 computational model, high-density physics, level populations, heating/cooling, recombination continuum and line escape, and LTE consistency.
+
+Important correspondence:
+
+\begin{landscape}
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.14\linewidth-1.12\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.22\linewidth-1.76\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.23\linewidth-1.84\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.21\linewidth-1.68\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Paper topic & Equation/\allowbreak{}algorithm content & Fortran routine(s) & Python/\allowbreak{}C++ implementation & Relation \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+basic model assumptions & steady-state photoionized gas with simplified diffuse transfer/\allowbreak{}escape treatment & radial caller, transfer and escape routines & radial/\allowbreak{}escape modules & source model implements the paper's approximation; current source details prevail \\
+multilevel populations & simultaneous excitation/\allowbreak{}ionization through explicit levels plus superlevels/\allowbreak{}continuum levels & \xtcode{levwk*}, \xtcode{calc\_\allowbreak{}hmc\_\allowbreak{}ion/\allowbreak{}\allowbreak{}element}, \xtcode{msolvelucy} & \xtcode{element\_\allowbreak{}equilibrium.\allowbreak{}py}, native local-zone engine & mathematically/\allowbreak{}source equivalent \\
+Compton heating/\allowbreak{}cooling & paper equation (1) gives the nonrelativistic Compton energy exchange form & \xtcode{comp2.\allowbreak{}f90} & \xtcode{compton.\allowbreak{}py}, native thermal kernel & mathematically equivalent and qualified \\
+bremsstrahlung cooling & paper equation (2) summarizes free-free cooling & \xtcode{freef.\allowbreak{}f90}, \xtcode{bremem.\allowbreak{}f90} & \xtcode{free\_\allowbreak{}free.\allowbreak{}py}, \xtcode{bremsstrahlung.\allowbreak{}py} & mathematically/\allowbreak{}source equivalent \\
+recombination/\allowbreak{}RRC & Milne-relation recombination rates and emissivity (paper equations 3-4) & photoionization/\allowbreak{}recombination \xtcode{ucalc} branches, \xtcode{calc\_\allowbreak{}emisab\_\allowbreak{}*}, \xtcode{calc\_\allowbreak{}emis\_\allowbreak{}*} & \xtcode{ucalc.\allowbreak{}py}, emissivity modules, C++ rate/\allowbreak{}spectral kernels & source-equivalent; current ATDB/\allowbreak{}data types govern details \\
+continuum escape & escape suppression for optically thick recombination continua (paper equation 5) & escape-probability use in rate/\allowbreak{}emission routines & escape context and equilibrium/\allowbreak{}emissivity modules & mathematically/\allowbreak{}source equivalent \\
+resonance-line escape/\allowbreak{}destruction & paper equations 6-11 and associated discussion & line escape/\allowbreak{}rate paths and \xtcode{linopac} context & \xtcode{pescl/\allowbreak{}\allowbreak{}pescv}, Type50/\allowbreak{}full-grid line path & source-equivalent; native Type50 traversal optimized-equivalent \\
+thermal balance & heating/\allowbreak{}cooling terms assembled into a local equilibrium solution & \xtcode{calc\_\allowbreak{}hmc\_\allowbreak{}all}, \xtcode{dsec} & \xtcode{local\_\allowbreak{}zone.\allowbreak{}py}, \xtcode{dsec.\allowbreak{}py}, thermal kernels & source-exact controller/\allowbreak{}equivalent kernels \\
+\end{longtable}
+\endgroup
+\end{landscape}
+
+This paper explains \emph{why} the code is organized around level-specific atomic data and a coupled ionization/excitation solve. The 2.59g source is used for exact data-type/rate-type branching and current control flow.
+
+\paragraph{\texorpdfstring{M. A. Bautista \& T. R. Kallman (2001), ``The XSTAR Atomic Database,'' \emph{ApJS} 134, 139-149}{M. A. Bautista \& T. R. Kallman (2001), ``The XSTAR Atomic Database,'' ApJS 134, 139-149}}\label{doc-science-xstar_references--m-a-bautista-t-r-kallman-2001-the-xstar-atomic-database-apjs-134-139-149}
+
+\textbf{Scientific topic:} database organization, multilevel ion models, level-specific rates, detailed balance, and LTE convergence.
+
+The paper describes a database containing level energies, wavelengths, radiative probabilities, collision rates, photoionization cross sections, recombination, collisional ionization, and fluorescence/Auger information. It emphasizes level-specific processes and multilevel models designed to approach LTE under appropriate conditions.
+
+Correspondence:
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.23\linewidth-1.38\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.25\linewidth-1.5\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.26\linewidth-1.56\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.26\linewidth-1.56\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Paper concept & Fortran & Python/\allowbreak{}C++ & Relation \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+database record families and level-specific rates & packed ATDB + \xtcode{readtbl}, \xtcode{setptrs}, \xtcode{drd}, \xtcode{ucalc} & \xtcode{atomic\_\allowbreak{}database.\allowbreak{}py}, \xtcode{ucalc.\allowbreak{}py}, native ATDB/\allowbreak{}rate kernels & source-exact identity/\allowbreak{}traversal; storage optimized \\
+statistical-equilibrium balance over level transitions & \xtcode{calc\_\allowbreak{}hmc\_\allowbreak{}ion/\allowbreak{}\allowbreak{}element}, \xtcode{msolvelucy} & \xtcode{element\_\allowbreak{}equilibrium.\allowbreak{}py}, matrix/\allowbreak{}local-zone engine & mathematically/\allowbreak{}source equivalent \\
+continuum level representing the adjacent ion/\allowbreak{}ionization channel & compact level topology and parent/\allowbreak{}continuum pointers & derived pointers + compact basis & source-exact identities are required; 12.3.25 endpoint repair is part of qualification \\
+detailed-balance/\allowbreak{}LTE design & \xtcode{calc\_\allowbreak{}rates\_\allowbreak{}level\_\allowbreak{}lte}, \xtcode{levwk*}, inverse-rate branches & level/\allowbreak{}LTE/\allowbreak{}rate modules & source-equivalent \\
+state-specific recombination/\allowbreak{}photoionization & ATDB data types and \xtcode{ucalc} & \xtcode{ucalc.\allowbreak{}py}, native rate kernels & current Fortran/\allowbreak{}data records are canonical \\
+\end{longtable}
+\endgroup
+
+This paper is the principal scientific context for treating \xtcode{setptrs}/record attachment and compact level topology as part of the scientific contract rather than as disposable implementation detail.
+
+\paragraph{\texorpdfstring{C. Mendoza et al. (2021), ``The XSTAR Atomic Database,'' \emph{Atoms} 9, 12, DOI 10.3390/atoms9010012}{C. Mendoza et al. (2021), ``The XSTAR Atomic Database,'' Atoms 9, 12, DOI 10.3390/atoms9010012}}\label{doc-science-xstar_references--c-mendoza-et-al-2021-the-xstar-atomic-database-atoms-9-12-doi-10-3390-atoms9010012}
+
+\textbf{Scientific topic:} two decades of XSTAR atomic-database updates, K-line support through Z \textless= 30, high-density extensions, and data provenance/curation.
+
+Use in the concordance:
+
+\begin{itemize}
+\item
+  confirms that the atomic database and code are designed for broad, systematically updated data coverage rather than a fixed small set of ions;
+\item
+  motivates preserving atomic-data provenance and explicit database identity/hash reporting during productization;
+\item
+  provides scientific context for high-density and inner-shell/K-line data now represented in the ATDB;
+\item
+  does \textbf{not} override the supplied 2.59g \xtcode{setptrs}/\xtcode{ucalc} executable behavior.
+\end{itemize}
+
+Related implementation: \xtcode{atomic\_\allowbreak{}database.\allowbreak{}py}, ATDB fingerprint/cache metadata, native ATDB reader, rate kernels, future public data/provenance API.
+
+\textbf{Relation:} database/provenance context; source-exact behavior comes from current Fortran + ATDB.
+
+\subparagraph{Atomic-data record semantics used by the native comments}\label{doc-science-xstar_references--atomic-data-record-semantics-used-by-the-native-comments}
+
+The 0.6.54 C++ comments and 0.6.55 Python comments use two source-specific distinctions from \textbf{XSTAR Manual Chapter 12} and \textbf{Mendoza et al. (2021), Appendix A}. A record's \textbf{data type} determines the formula/layout by which its constants are interpreted to calculate a rate or cross section; its \textbf{rate type} determines how XSTAR uses the returned quantity in the physical calculation. The ASCII database record header described by the manual contains six integers: data type, rate type, continuation flag, number of real values, number of integer values, and number of character values. The current \xtcode{ucalc.\allowbreak{}f90} remains the executable dispatcher and therefore the final authority for present branching.
+
+The Appendix-A families called out directly in the native implementation are:
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.26\linewidth-1.04\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.37\linewidth-1.48\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.37\linewidth-1.48\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Data type & Source description used by the concordance & Native relevance \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+49 & level-resolved partial photoionization cross section represented by energy/\allowbreak{}cross-section pairs & bound-free lowering and matrix/\allowbreak{}continuum ownership \\
+50 & bound-bound radiative line record containing wavelength/\allowbreak{}radiative information and lower/\allowbreak{}upper level identities & line rates, Type50 opacity/\allowbreak{}profile path, DSEC/\allowbreak{}manifold oracles \\
+51 & CHIANTI/\allowbreak{}Burgess-Tully effective collision strength for a bound-bound transition & collision-strength lowering/\allowbreak{}evaluation \\
+53 & resonance-averaged TOPbase partial photoionization cross section represented by energy/\allowbreak{}cross-section pairs & bound-free lowering and Type53 DSEC attribution \\
+63 & collisional transition probability reconstructed from quantum-defect/\allowbreak{}hydrogenic information & bound-bound collision path \\
+70 & superlevel recombination/\allowbreak{}photoionization data over density/\allowbreak{}temperature with a photoionization curve & superlevel bound-free path \\
+71 & radiative transitions from superlevels to spectroscopic levels & superlevel line path \\
+72 & satellite-level autoionization data & autoionization path \\
+76 & two-photon radiative decay & two-photon radiative branch \\
+85 & Fe K-edge photoionization parameterization & inner-shell bound-free path \\
+86 & Auger/\allowbreak{}radiative widths of a K-vacancy level & K-vacancy width/\allowbreak{}rate path \\
+88 & damped-excess photoionization cross section to a K-shell superlevel & K-shell bound-free path \\
+91 & APED radiative line data & routed by current \xtcode{ucalc.\allowbreak{}f90} through Type-50 radiative handling \\
+95 & level collisional-ionization fit & collisional-ionization path \\
+98 & variable-length CHIANTI/\allowbreak{}Burgess-Tully effective collision-strength record & general collision-strength evaluator \\
+99 & newer superlevel recombination/\allowbreak{}photoionization table & superlevel bound-free/\allowbreak{}recombination path \\
+\end{longtable}
+\endgroup
+
+Types \textbf{89, 96, and 97} are present in the supplied current \xtcode{ucalc.\allowbreak{}f90} but are not enumerated in the requested Appendix-A/Chapter-12 data-type snapshots. Comments for those branches therefore identify the \textbf{current executable Fortran source}, not the two reference tables, as their semantic basis.
+
+\paragraph{\texorpdfstring{T. R. Kallman, D. Liedahl, A. Osterheld, W. Goldstein \& S. Kahn (1996), ``Photoionization Equilibrium Modeling of Iron L Line Emission,'' \emph{ApJ} 465, 994-1009}{T. R. Kallman, D. Liedahl, A. Osterheld, W. Goldstein \& S. Kahn (1996), ``Photoionization Equilibrium Modeling of Iron L Line Emission,'' ApJ 465, 994-1009}}\label{doc-science-xstar_references--t-r-kallman-d-liedahl-a-osterheld-w-goldstein-s-kahn-1996-photoionization-equilibrium-modeling-of-iron-l-line-emission-apj-465-994-1009}
+
+\textbf{Scientific topic:} detailed Fe L emission in photoionized gas, including the importance of recombination cascades and multilevel line formation.
+
+Use in the concordance:
+
+\begin{itemize}
+\item
+  supports the need for explicit excited-level populations and recombination cascades in photoionized spectra;
+\item
+  provides scientific context for line/RRC emissivity products and for high-lying/superlevel treatment;
+\item
+  is not used as the exact current control-flow specification because the modern XSTAR 2.59g implementation and 2001/2025 descriptions supersede its software details.
+\end{itemize}
+
+Related Fortran: level/rate solve, recombination and line emissivity paths.\\
+Related Python/C++: \xtcode{element\_\allowbreak{}equilibrium.\allowbreak{}py}, emissivity/line kernels.\\
+\textbf{Relation:} scientific context; current implementation is source-equivalent to modern Fortran, not asserted to be a line-by-line implementation of the 1996 model.
+
+\paragraph{\texorpdfstring{T. R. Kallman, P. Palmeri, M. A. Bautista, C. Mendoza \& J. H. Krolik (2004), ``Photoionization Modeling and the K Lines of Iron,'' \emph{ApJS} 155, 675-701}{T. R. Kallman, P. Palmeri, M. A. Bautista, C. Mendoza \& J. H. Krolik (2004), ``Photoionization Modeling and the K Lines of Iron,'' ApJS 155, 675-701}}\label{doc-science-xstar_references--t-r-kallman-p-palmeri-m-a-bautista-c-mendoza-j-h-krolik-2004-photoionization-modeling-and-the-k-lines-of-iron-apjs-155-675-701}
+
+\textbf{Scientific topic:} Fe K-shell line emission/absorption using improved inner-shell atomic data, fluorescence/Auger processes, and damped photoionization resonances.
+
+Use in the concordance:
+
+\begin{itemize}
+\item
+  provides physical context for inner-shell photoionization/Auger branches and K-vacancy line formation;
+\item
+  reinforces that line/edge observables depend on detailed level populations and source atomic data, not just total ion fractions;
+\item
+  supports keeping database/data-type provenance visible in future APIs.
+\end{itemize}
+
+Related Fortran: inner-shell/fluorescence/Auger \xtcode{ucalc} data types, level population solve, line/opacity paths.\\
+Related Python/C++: \xtcode{ucalc.\allowbreak{}py} typed rate families, matrix/rate kernels, line/full-grid spectral code.\\
+\textbf{Relation:} scientific/data context; exact modern branching is governed by XSTAR 2.59g and the supplied ATDB.
+
+\subsubsection{Equations and algorithm ownership}\label{doc-science-xstar_references--equations-and-algorithm-ownership}
+
+The literature describes physics in continuous mathematical notation, while the source defines discrete grids, record traversal, numerical kinds, cutoffs, and publication ordering. The project therefore uses the following correspondence rules.
+
+\paragraph{Ionization parameter}\label{doc-science-xstar_references--ionization-parameter}
+
+The manual states the optically thin scaling with \xtcode{xi\space{}\allowbreak{}=\allowbreak{}\space{}\allowbreak{}L/\allowbreak{}(n\space{}\allowbreak{}R\textasciicircum{}2)}, with \xtcode{L} integrated over 1-1000 Ry. The implementation relation is \textbf{mathematically equivalent}, subject to source-specific units, spectrum integration, and default-REAL radius semantics.
+
+\paragraph{Statistical equilibrium}\label{doc-science-xstar_references--statistical-equilibrium}
+
+The papers/database descriptions express each level equation as total population flow in equals total flow out, with a conservation equation replacing one row. \xtcode{calc\_\allowbreak{}hmc\_\allowbreak{}ion/\allowbreak{}element} plus \xtcode{msolvelucy} are the executable realization. Python/C++ are considered \textbf{source-equivalent}, not merely equation-equivalent, because endpoint topology, record order, active ion selection, and normalization are part of qualification.
+
+\paragraph{Recombination and RRC emission}\label{doc-science-xstar_references--recombination-and-rrc-emission}
+
+Kallman \& Bautista (2001) relate recombination rates/emissivities to photoionization cross sections through the Milne relation and describe escape suppression. In the implementation, the current ATDB data types and \xtcode{ucalc} branches determine the exact quadratures/fits and inverse-rate construction. \xtcode{calc\_\allowbreak{}emisab\_\allowbreak{}*} and \xtcode{calc\_\allowbreak{}emis\_\allowbreak{}*} then expose integrated and full-grid products.
+
+\paragraph{Line escape and Type50}\label{doc-science-xstar_references--line-escape-and-type50}
+
+The manual and 2001 paper describe complete-redistribution/escape-probability line treatment and continuum destruction. The source additionally specifies discrete line profile/bin accumulation (\xtcode{linopac}) and source ordering. The C++ Type50 implementation is therefore classified \textbf{optimized-equivalent}, with equivalence established by the accepted Type50 and downstream product gates rather than by the analytic escape formula alone.
+
+\paragraph{Continuum transfer}\label{doc-science-xstar_references--continuum-transfer}
+
+The manual describes shell-by-shell transfer with inward/outward diffuse radiation and iterative passes. The source implements the discrete realization in \xtcode{xstar.\allowbreak{}f90}, \xtcode{trnfrc}, \xtcode{trnfrn}, \xtcode{step}, and \xtcode{stpcut}. Python factors these into explicit workspaces and functions but is classified \textbf{source-exact in control/predicate semantics}.
+
+\subsubsection{What the papers do not define for this port}\label{doc-science-xstar_references--what-the-papers-do-not-define-for-this-port}
+
+The supplied papers/manuals do not, by themselves, define:
+
+\begin{itemize}
+\item
+  exact Python/C++ object layout;
+\item
+  exact floating-point kind/promotion for every source literal;
+\item
+  fixed-capacity STEP rank identity behavior;
+\item
+  the accepted comparator distinction between material numerical science and structural inventory;
+\item
+  the exact 45.3.3.8 C5/Ca/O publication policy;
+\item
+  the frozen C++ production ABI or optimization implementation.
+\end{itemize}
+
+Those are governed by accepted qualification evidence and the canonical source.
+
+\subsubsection{Reference bundle inventory}\label{doc-science-xstar_references--reference-bundle-inventory}
+
+The Milestone 2 review used these supplied PDFs:
+
+\begin{itemize}
+\item
+  XSTAR Team, \emph{XSTAR Manual}, Release 2.5x, 20 Dec 2025.
+\item
+  Kallman, T. \& Bautista, M. (2001), \emph{Photoionization and High-Density Gas}, ApJS 133, 221-253.
+\item
+  Bautista, M. A. \& Kallman, T. R. (2001), \emph{The XSTAR Atomic Database}, ApJS 134, 139-149.
+\item
+  Kallman, T. R., Liedahl, D., Osterheld, A., Goldstein, W. \& Kahn, S. (1996), \emph{Photoionization Equilibrium Modeling of Iron L Line Emission}, ApJ 465, 994-1009.
+\item
+  Kallman, T. R., Palmeri, P., Bautista, M. A., Mendoza, C. \& Krolik, J. H. (2004), \emph{Photoionization Modeling and the K Lines of Iron}, ApJS 155, 675-701.
+\item
+  Mendoza, C. et al. (2021), \emph{The XSTAR Atomic Database}, Atoms 9, 12, DOI 10.3390/atoms9010012.
+\end{itemize}
+
+The PDFs are reference inputs; they are not copied into the normal \xtcode{xstar\_\allowbreak{}tools} distribution by this milestone.
+
+\subsubsection{Function-comment application (0.6.73)}\label{doc-science-xstar_references--function-comment-application-0-6-73}
+
+The active Python/C++ function-level source comments were re-audited against the reference set above. The comments use Manual sections 11.4-11.7 for population, thermal, emission/opacity and transfer roles; chapter 12 for ATDB data/rate-type semantics; and chapter 14 for controller/radial-state flow. The 1996 Fe-L and 2004 Fe-K papers are cited only on functions that actually participate in those line/cascade or inner-shell/Auger contexts. See \xtcode{docs/\allowbreak{}developer/\allowbreak{}function\_\allowbreak{}commenting.\allowbreak{}md} for the reversible-overlay policy.
+
+\phantomsection\label{doc-science-source_correspondence--equations-and-source-correspondence}{}
+
+\subsection{Equations and source correspondence}\label{doc-science-source_correspondence}
+
+The project distinguishes three forms of correspondence:
+
+\begin{itemize}
+\item
+  \textbf{source-exact/source-faithful} --- control predicates, record traversal, numerical semantics, and publication behavior intentionally track Fortran;
+\item
+  \textbf{mathematically equivalent} --- the same physical relation is expressed differently while preserving qualified numerical behavior;
+\item
+  \textbf{optimized-equivalent} --- a transformed C++ implementation is accepted because dedicated science/product gates prove equivalence.
+\end{itemize}
+
+Important maps:
+
+\begin{itemize}
+\item
+  \xtcode{docs/\allowbreak{}developer/\allowbreak{}fortran\_\allowbreak{}source\_\allowbreak{}map.\allowbreak{}md} --- canonical Fortran routines and workspaces;
+\item
+  \xtcode{docs/\allowbreak{}developer/\allowbreak{}python\_\allowbreak{}cpp\_\allowbreak{}fortran\_\allowbreak{}concordance.\allowbreak{}md} --- Python/C++ implementation mapping;
+\item
+  \xtcode{docs/\allowbreak{}science/\allowbreak{}xstar\_\allowbreak{}references.\allowbreak{}md} --- papers/manuals and their algorithmic context.
+\end{itemize}
+
+The authority hierarchy remains accepted qualification evidence, then canonical executable semantics, then literature for explanation/context.

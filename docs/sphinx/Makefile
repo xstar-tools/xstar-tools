@@ -4,7 +4,7 @@ SOURCEDIR = ..
 BUILDDIR = ../_build
 LATEXDOC = xstar-tools
 
-.PHONY: help html latex latexpdf linkcheck release clean
+.PHONY: help html latex latexpdf printpdf linkcheck release clean
 
 help:
 	@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)"
@@ -22,6 +22,9 @@ latexpdf: latex
 	latex -interaction=nonstopmode -halt-on-error $(LATEXDOC).tex && \
 	dvips -o $(LATEXDOC).ps $(LATEXDOC).dvi && \
 	ps2pdf $(LATEXDOC).ps $(LATEXDOC).pdf
+
+printpdf:
+	bash "$(SOURCEDIR)/build_print_pdf.sh" "$(BUILDDIR)/print/xstar-tools.pdf"
 
 linkcheck:
 	@$(SPHINXBUILD) -W --keep-going -b linkcheck "$(SOURCEDIR)" "$(BUILDDIR)/linkcheck"

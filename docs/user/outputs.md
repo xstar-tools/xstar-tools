@@ -1,5 +1,7 @@
 # Output products
 
+For the physical meaning, units and interpretation of native FITS products, see {doc}`../cpp/xstar_products`.
+
 `XStarProducts` provides typed paths for the principal products:
 
 | Accessor | File |

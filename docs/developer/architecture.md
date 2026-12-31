@@ -1,4 +1,4 @@
-# XSTAR tools architecture at the parity-freeze boundary
+# XSTAR Source Architecture and native implementation
 
 **Productization version:** 0.6.56  
 **Qualified science revision:** `0.6.90.5.5`  
@@ -86,6 +86,14 @@ Output is not a passive serialization of one universal state. The Fortran source
 The final zero-thickness evaluation and the lifetime of local producer workspaces are therefore scientifically observable at publication surfaces. The accepted C5 709/762 repair and the accepted Ca/O structural exceptions are consequences of this ownership model, not changes to matrix physics.
 
 ![Publication ownership](diagrams/publication_ownership.svg)
+
+## Record-to-matrix correspondence
+
+The packed ATDB reader and pointer construction are described in the XSTAR Atomic Database chapter. Within the local solve, `calc_hmc_ion` dispatches each selected record through `ucalc` (or the corresponding native evaluator), and places its forward/reverse rates in matrix entries with local level endpoints. The compact element solver maps those endpoints into the coupled element basis. In general, for a two-way transition with rates $R_{ij}$ and $R_{ji}$ in s$^{-1}$, the population equations receive gains $+R_{ji}n_j$, $+R_{ij}n_i$ and matching losses. The source may reorder or adapt individual contributions, so the actual source order, endpoint mapping and normalization equation must be preserved.
+
+Adjacent ion blocks share continuum-parent roles: the compact offset advances by the local level count minus one and the final parent slot closes the chain. Therefore the same compact row can represent a bound-level role in one ion and the continuum role in another. Do not concatenate the raw ion-level lists or normalize shared rows twice. The compact matrix replaces a kinetic equation with the element number-conservation constraint before solving.
+
+For source-aligned diagnostics, retain the record number, data/rate type, parent and endpoint identity, raw rate output, matrix placement, local temperature and electron fraction, and live reduced-grid radiation and optical-depth arrays. Final FITS spectra and detail products are valuable post-solve comparators, but are not identical to the live `bremsam` field or all local workspaces. This distinction was established in the archived pre-v0.4.73 guides and remains relevant to the qualified production architecture.
 
 ## Python architecture
 

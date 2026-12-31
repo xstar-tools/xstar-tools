@@ -1,0 +1,137 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{listings,longtable,booktabs,array,calc,pdflscape}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+  \DeclareUnicodeCharacter{03B2}{\ensuremath{\beta}}
+  \DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
+  \DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+  \DeclareUnicodeCharacter{03B3}{\ensuremath{\gamma}}
+  \DeclareUnicodeCharacter{03BC}{\ensuremath{\mu}}
+  \DeclareUnicodeCharacter{207B}{\textsuperscript{-}}
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}}{}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{listings}
+\usepackage{graphicx}
+\setkeys{Gin}{keepaspectratio}
+\newcommand{\passthrough}[1]{#1}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{3}
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdftitle={xstar-tools: User and Reference Manual},
+  pdfcreator={Ashkbiz Danehkar}}
+  
+\newcommand{\xtcode}[1]{\texttt{#1}}
+%\pdfstringdefDisableCommands{\def\xtcode#1{#1}\def\allowbreak{}}
+
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\sloppy
+
+\definecolor{xtcodebackground}{RGB}{248,248,248}
+\definecolor{xtcodekeyword}{RGB}{0,92,175}
+\definecolor{xtcodestring}{RGB}{163,21,21}
+\definecolor{xtcodecomment}{RGB}{0,128,0}
+\lstset{basicstyle=\ttfamily\small,keywordstyle=\color{xtcodekeyword}\bfseries,
+  stringstyle=\color{xtcodestring},commentstyle=\color{xtcodecomment},
+  backgroundcolor=\color{xtcodebackground},breaklines=true,columns=fullflexible,
+  frame=single,framerule=0.4pt,keepspaces=true,showspaces=false,
+  showstringspaces=false,showtabs=false,tabsize=4,upquote=true,
+  literate={×}{{$\times$}}1 {λ}{{$\lambda$}}1 {β}{{$\beta$}}1
+    {−}{{$-$}}1 {Å}{{\AA}}1 {—}{{---}}1 {→}{{$\rightarrow$}}1}
+\title{\texttt{xstar-tools}\\[0.6em]
+  {\large\parbox{0.88\textwidth}{\centering Tools for X-ray Photoionization Modeling and Spectral Analysis\\ Using XSTAR Atomic Data}}\\[0.8em]
+  {\large User and Reference Manual}}
+\author{}
+\date{v0.6.91.5 (2026-12-31)}
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\begin{center}
+\includegraphics[width=0.2\textwidth]{figures/xstar-tools-logo.eps}
+
+%\vspace{1em}
+%\href{https://github.com/xstar-tools/xstar-tools}{Source repository}
+%\quad\textbullet\quad
+%\href{https://xstar-tools.readthedocs.io/}{Online documentation}
+%\end{center}
+%\vfill
+%\begin{center}
+%Distributed under GPL-3.0-only.\\
+%Scientific reference: XSTAR Fortran 2.59g.
+\end{center}
+%\clearpage
+\tableofcontents
+\clearpage
+\input{chapters/overview}
+\clearpage
+\input{chapters/user}
+\clearpage
+\input{chapters/python}
+\clearpage
+\input{chapters/cpp}
+\clearpage
+\input{chapters/science}
+\clearpage
+\input{chapters/developer}
+\clearpage
+\input{chapters/history}
+\end{document}

@@ -2,7 +2,7 @@
 
 Authored user/developer/science guides use **MyST Markdown**. reStructuredText is reserved mainly for Sphinx autodoc/autosummary API reference pages.
 
-Sphinx provides cross-references, autodoc/autosummary, intersphinx, HTML generation, and link checking. The Read the Docs theme uses repository-owned branding assets under `docs/_static/`.
+Sphinx provides cross-references, autodoc/autosummary, intersphinx, HTML generation, and link checking. The separately maintained print manual lives in `docs/latex/` and is compiled independently by `docs/build_print_pdf.sh`; synchronize its chapters and EPS figures when the corresponding documentation changes. The print manual retains the practical Python guide but does not duplicate the automatically generated Python API reference; Sphinx remains the authoritative API reference. The Read the Docs theme uses repository-owned branding assets under `docs/_static/`.
 
 ## Release documentation gates
 

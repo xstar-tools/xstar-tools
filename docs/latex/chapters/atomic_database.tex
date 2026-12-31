@@ -1,0 +1,452 @@
+\subsection{XSTAR Atomic Database}\label{xstar-atomic-database}
+
+The XSTAR Atomic Database (ATDB) separates atomic structure and
+numerical rate data from the executable that calculates the plasma
+state. It contains data for ions of elements H through Zn. An ATDB
+record encodes either structural metadata or the payload for a physical
+process, such as a transition between levels or photoionization into a
+specified parent state. A data type selects the payload layout and
+calculation; a rate type selects the physical use of the result. This is
+the distinction explained in XSTAR Manual, Chapter 12, and Mendoza et
+al.~(2021), §2 and Appendix A.
+
+\subsubsection{Storage, identity and
+navigation}\label{storage-identity-and-navigation}
+
+Source ASCII records contain the data type, rate type, continuation
+field, and counts of real, integer and character values, followed by the
+payload. The XSTAR utility \texttt{bintran} converts the ASCII database
+to binary FITS. The installed \texttt{atdb.fits} has a primary metadata
+HDU plus four packed-vector extensions rather than one table per
+process.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.20}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.60}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.20}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+HDU
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Contents
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source array
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+POINTERS & Ten integers per record & \texttt{nptrs} \\
+REALS & Concatenated real payloads (single precision on disk) &
+\texttt{rdat1} \\
+INTEGERS & Concatenated integer payloads & \texttt{idat1} \\
+CHARS & Concatenated character payloads & \texttt{kdat1} \\
+\end{longtable}
+
+The FITS \texttt{LENGTH} keywords describe logical vector sizes. Each
+packed pointer block has the following fields; payload positions are
+one-based in the source. The Python and native readers must preserve the
+logical record identity and translate offsets only when accessing
+zero-based storage.
+
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Field & Meaning \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & Raw database pointer / identifier \\
+2 & Data type (ltyp) \\
+3 & Rate type (lrtyp) \\
+4 & Continuation flag \\
+5 & Real payload count \\
+6 & Integer payload count \\
+7 & Character payload count \\
+8 & Start of real payload \\
+9 & Start of integer payload \\
+10 & Start of character payload \\
+\end{longtable}
+
+For nuclear charge \(Z\) and bound-electron count \(N\)
+(\(1 \leq N \leq Z\)), the source ion index is
+
+\[
+\mathrm{ion}=Z(Z-1)/2+Z-N+1.
+\]
+
+It identifies the ion independently of its local level index; the bare
+nucleus is represented by the continuum/parent convention rather than by
+this bound-electron sequence. Source ASCII per-ion data use this index
+and the data type in their filenames. Element records (rate type 11)
+delimit groups of ion records (12); level records (13) and process
+records belong to the appropriate ion or element. The record-specific
+integer fields encode local endpoints, not universally interchangeable
+global indices. Level labels carry configuration and spectroscopic term
+information; label text alone is not a reliable join key.
+
+\texttt{setptrs} builds the parent and traversal topology. The principal
+maps are:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Map
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Role
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{npar}, \texttt{npnxt} & Parent and next record under the source
+rate/parent chain \\
+\texttt{npfirst}, \texttt{npfi}, \texttt{npfe} & First record by rate
+type, ion or element \\
+\texttt{npilev}, \texttt{nlevs} & Local level records and source level
+counts \\
+\texttt{npilini}, \texttt{nplin} & Line record and publication
+indexing \\
+\texttt{npcon}, \texttt{npconi}, \texttt{npconi2} & Bound-free record
+and continuum-emissivity mapping \\
+\end{longtable}
+
+These relationships determine matrix endpoints, source traversal order
+and output identity. \texttt{atomic\_database.py} provides the packed
+Python representation, while \texttt{xstar\_atdb\_runtime.cpp} builds
+the native topology. The external ATDB revision and selected records
+matter: a record type may exist in the dispatcher without appearing in a
+particular database.
+
+\subsubsection{Rate-type catalog}\label{rate-type-catalog}
+
+Rate types represent physical roles rather than file layouts. The first
+group below follows the supplied Manual §12.1.1 and Mendoza et al.~§2;
+older conventions (02 and 23) are retained for interpreting the archived
+implementation guide, not asserted as current database roles.
+
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Code & Physical role \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+01 & Ground-state ionization \\
+02 & Legacy level ionization/recombination \\
+03 & Bound-bound electron collision \\
+04 & Bound-bound radiative transition \\
+05 & Level-resolved bound-free collision \\
+06 & Total recombination \\
+07 & Level-resolved bound-free radiative transition \\
+08 & Total recombination with enforced normalization \\
+09 & Two-photon decay \\
+11 & Element metadata \\
+12 & Ion metadata \\
+13 & Level metadata \\
+14 & Radiative superlevel to spectroscopic level \\
+15 & Total collisional ionization \\
+23 & Legacy collisional superlevel to spectroscopic level \\
+40 & Collisional superlevel to spectroscopic level \\
+41 & Nonradiative Auger transition \\
+42 & Inner-shell photoabsorption followed by autoionization \\
+\end{longtable}
+
+\subsubsection{Data-type catalog}\label{data-type-catalog}
+
+The table covers \textbf{every dispatch slot 1--102} in the project's
+source-correspondence registry (\texttt{ucalc.py}), plus type 103
+reported in the archived implementation guide. The supplied XSTAR Manual
+§12.1.2 and Mendoza et al.~Appendix A describe the modern subsets; the
+other named formats are retained from the archived guide and the source
+registry. Unassigned slots are shown explicitly rather than inventing
+processes. A rate exit means the translated source registry identifies a
+metadata, reserved or bypass branch (including 26 and 32); it does not
+mean the record is absent or irrelevant to other routines. This
+classification is not a list of implemented or active C++ kernels. The
+exact executable authority remains the qualified Fortran 2.59g source
+and acceptance evidence, not older descriptive labels.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.085}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.655}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.260}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Type
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Payload or process
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Reference / source classification
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+01 & radiative recombination rate coefficient (Aldrovandi \& Pequignot)
+& Manual / Atoms \\
+02 & H0 charge-exchange recombination rate coefficient (Kingdon \&
+Ferland) & Manual / Atoms \\
+03 & autoionization rate (Hamilton, Sarazin \& Chevalier; historical
+source type) & Historical / source \\
+04 & bound-bound radiative line data (Mendoza; Raymond \& Smith;
+historical source type) & Historical / source \\
+05 & two-photon collisional transition data (historical source type) &
+Historical / source \\
+06 & level data / level attributes & Manual / Atoms \\
+07 & dielectronic recombination rate coefficient (Aldrovandi \&
+Pequignot) & Manual / Atoms \\
+08 & dielectronic recombination rate coefficient (Arnaud \& Raymond;
+historical source type) & Historical / source \\
+09 & H0 charge exchange (Kingdon \& Ferland; includes the source He/H0
+convention where applicable) & Historical / source \\
+10 & H+ charge-transfer ionization (Kingdon \& Ferland) & Historical /
+source \\
+11 & two-photon radiative data (historical source type) & Historical /
+source \\
+12 & photoionization of excited levels: hydrogenic (historical source
+type) & Historical / source \\
+13 & element data / metadata & Historical / source; rate exit \\
+14 & ion data; current manual: ionization potential and ion identity &
+Manual / Atoms; rate exit \\
+15 & photoionization: Barfield, Koontz \& Huebner & Historical /
+source \\
+16 & collisional ionization: Arnaud \& Raymond & Historical / source \\
+17 & hydrogenic collisional excitation: Cota & Historical / source \\
+18 & hydrogenic radiative recombination: Cota & Historical / source \\
+19 & photoionization: HULLAC & Historical / source \\
+20 & H+ charge-transfer ionization (Kingdon \& Ferland total-rate form)
+& Historical / source \\
+21 & H charge exchange: Dalgarno \& Butler (literal current
+\texttt{ucalc.f90}; historical \texttt{kdesc} text is stale) &
+Historical / source \\
+22 & dielectronic recombination rate coefficient: Storey & Manual /
+Atoms \\
+23 & photoionization of excited levels: Clark & Historical / source \\
+24 & Auxiliary Clark photoionization record & Historical / source; rate
+exit \\
+25 & collisional ionization: Raymond \& Smith & Historical / source \\
+26 & Historical Cota hydrogenic collisional ionization & Historical /
+source; rate exit \\
+27 & hydrogenic photoionization & Historical / source \\
+28 & bound-bound collisional line data: Mendoza; Raymond \& Smith &
+Historical / source \\
+29 & Reserved scaled-hydrogenic collisional-ionization label &
+Historical / source; rate exit \\
+30 & total hydrogenic radiative recombination (Gould \& Thakur) & Manual
+/ Atoms \\
+31 & line data without explicit levels & Historical / source \\
+32 & Historical Cota collisional ionization & Historical / source; rate
+exit \\
+33 & bound-bound collisional line data: HULLAC & Historical / source \\
+34 & bound-bound radiative line data: Mendoza; Raymond \& Smith &
+Historical / source \\
+35 & tabulated BKH photoionization & Historical / source \\
+36 & hydrogenic excited-level photoionization without explicit level &
+Historical / source \\
+37 & Badnell Fe 3p/q dielectronic-recombination data (historical source
+type) & Historical / source \\
+38 & total radiative recombination coefficient: Badnell / AMDPP & Manual
+/ Atoms \\
+39 & total dielectronic recombination coefficient: Badnell / AMDPP &
+Manual / Atoms \\
+40 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+41 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+42 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+43 & Historical total photoionization table & Historical / source; rate
+exit \\
+44 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+45 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+46 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+47 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+48 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+49 & partial inner-shell photoionization cross sections (OP format) &
+Manual / Atoms \\
+50 & bound-bound line radiation rates (OP/CHIANTI-compatible format) &
+Manual / Atoms \\
+51 & electron-impact effective collision strengths (OP/CHIANTI
+Burgess-Tully format) & Manual / Atoms \\
+52 & Verner photoionization form; source alias of 59 (rate type 7) &
+Historical / source \\
+53 & TOPbase/OP partial photoionization cross sections & Manual /
+Atoms \\
+54 & Radiative probability computed using quantum-defect or hydrogenic
+theory & Manual / Atoms \\
+55 & hydrogenic photoionization cross sections, Bautista format &
+Historical / source \\
+56 & tabulated electron-impact effective collision strengths, Bautista
+format & Manual / Atoms \\
+57 & effective ion charge used for collisional-ionization rates & Manual
+/ Atoms \\
+58 & Historical hydrogenic recombination/cascade form & Historical /
+source; rate exit \\
+59 & Verner partial photoionization cross sections & Manual / Atoms \\
+60 & analytic H-like effective collision strengths (Callaway/Calloway
+form) & Manual / Atoms \\
+61 & Historical Bautista collision form for non-hydrogenic ions &
+Historical / source; rate exit \\
+62 & analytic H-like effective collision strengths (Callaway/Calloway
+alias family) & Manual / Atoms \\
+63 & collisional transition probability Cik computed by quantum-defect
+theory or hydrogenic approximation & Manual / Atoms \\
+64 & hydrogenic photoionization cross sections, Bautista format &
+Historical / source \\
+65 & effective ion charge used for collisional-ionization rates &
+Historical / source \\
+66 & fits to fine-structure collision strengths for He-like ions &
+Manual / Atoms \\
+67 & effective collision strengths for He-like ions (Keenan et al.) &
+Manual / Atoms \\
+68 & He-like effective collision strengths (Zhang \& Sampson) & Manual /
+Atoms \\
+69 & He-like LS collision-strength fit (Kato \& Nakazaki) & Manual /
+Atoms \\
+70 & coefficients for recombination and photoionization cross sections
+of superlevels; recombination table stored in log form & Manual /
+Atoms \\
+71 & radiative transition rates from superlevels to spectroscopic levels
+& Manual / Atoms \\
+72 & autoionization rates for satellite levels & Manual / Atoms \\
+73 & effective-collision-strength fit for satellite levels of He-like
+ions & Manual / Atoms \\
+74 & delta-function photoionization contributions used to reproduce
+dielectronic recombination & Manual / Atoms \\
+75 & autoionization data for Fe XXIV satellite levels & Manual /
+Atoms \\
+76 & two-photon radiation/decay rate; \texttt{ucalc.f90} also constructs
+the normalized two-photon continuum side effect & Manual / Atoms \\
+77 & collisional transition rates from superlevels to spectroscopic
+levels (partner of Type 71) & Manual / Atoms \\
+78 & Auger level data / metadata (historical source type) & Historical /
+source; rate exit \\
+79 & fluorescence line data & Historical / source \\
+80 & ground-state collisional-ionization rates for Fe and Ni &
+Historical / source; rate exit \\
+81 & Fe XIX collision strengths (Bhatia) & Manual / Atoms \\
+82 & Fe UTA radiative decay rates & Manual / Atoms \\
+83 & Fe UTA level data & Manual / Atoms; rate exit \\
+84 & Binned Fe K-shell cross section with spectator-Auger structure &
+Historical / source; rate exit \\
+85 & Iron-K photoionization cross sections with spectator-Auger
+resonances summed & Manual / Atoms \\
+86 & radiative and Auger widths of K-vacancy levels / Iron-K Auger data
+& Manual / Atoms \\
+87 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+88 & damped-excess photoionization cross section leaving the parent ion
+in \texttt{superlevel\_{[}K{]}} (inner-shell resonance-excitation
+opacity) & Manual / Atoms \\
+89 & SAF bound-bound radiative line data; same Type-50 arithmetic &
+Historical / source \\
+90 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+91 & APED line radiative data; source alias of 50 & Manual / Atoms \\
+92 & APED collision strengths & Manual / Atoms \\
+93 & Historical OP power-law photoionization form 1 & Historical /
+source; rate exit \\
+94 & Historical OP power-law photoionization form 2 & Historical /
+source; rate exit \\
+95 & collisional-ionization rates (Bryans et al.; total and
+level-to-level forms) & Manual / Atoms \\
+96 & Fe XXIV satellite emission/autoionization data from Safranova &
+Historical / source \\
+97 & inner-shell collisional-ionization rates (Palmeri 2016) &
+Historical / source \\
+98 & CHIANTI 2016 electron-impact effective collision strengths & Manual
+/ Atoms \\
+99 & coefficients for recombination and photoionization cross sections
+of superlevels; linear recombination table; current source dispatch uses
+the Type-70/calt70 family & Manual / Atoms \\
+100 & Reserved or undocumented dispatch slot & Unassigned; rate exit \\
+101 & SPEX tabulated electron-collision data, analogous to Type 56 &
+Historical / source \\
+102 & SPEX analytic electron-collision data, analogous to Type 51 &
+Historical / source \\
+103 & CHIANTI radiative rates (reported in the archived guide; not in
+supplied Chapter 12 or 1--102 source registry) & Archived only \\
+\end{longtable}
+
+\subsubsection{Representative record payloads and
+units}\label{representative-record-payloads-and-units}
+
+The following examples illustrate why record-specific decoding is
+required. Here \(i\) and \(k\) denote lower/initial and upper/final
+level indices as applicable, \(g\) is statistical weight, and \(A\) is a
+radiative or autoionization probability in s\(^{-1}\). Temperatures and
+energies must be interpreted per format; the source commonly uses
+temperature in units of \(10^4\) K internally, while some data tables
+store K or log K. One megabarn (Mb) is \(10^{-18}\) cm\(^2\) and one
+Rydberg is approximately 13.6 eV.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.25}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.75}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Data/rate type (typical)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Selected payload features
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+06/13 & Level energy (eV), statistical weight, effective quantum number
+and ionization limit; quantum/level/ion identifiers and configuration \\
+13/11; 14/12 & Element and ion identity; type 14 includes ionization
+potential (eV) \\
+49, 53/7 & Energy offsets (Ry) and partial cross sections (Mb); initial
+state and destination parent indices \\
+50/4 & Wavelength (Å), weighted oscillator strength, Einstein A (s\ensuremath{-}1);
+lower/upper level, Z, ion index \\
+51/3; 98/3 & Scaled collision strengths and energy separation (Ry);
+transition class and endpoints \\
+56/3 & Temperature grid (log K) and effective collision-strength
+samples \\
+59/7 & Verner threshold, fit energy scale and cross-section scale; shape
+parameters and parent identity \\
+70, 99/7 & Density and temperature grids, recombination coefficient
+surface and photoionization pairs; type 70 logarithmic, type 99 linear
+recombination convention \\
+71/14; 77/40 & Density/temperature-dependent effective radiative or
+collisional superlevel transitions and wavelength \\
+72; 86 & Autoionizing level energy and decay rates; K-vacancy radiative
+and Auger widths for 86 \\
+74/7 & Resonance energies and strengths used to reproduce dielectronic
+recombination \\
+76/9 & Two-photon decay probability and transition endpoints \\
+95/15 or 5 & Collisional-ionization threshold and scaled fit
+coefficients \\
+\end{longtable}
+
+Do not infer an exact array layout from these abbreviated descriptions:
+consult the record decoder, applicable canonical branch and source data.
+For instance, the manual and paper differ in some indexing and unit
+annotations (including type 74); the qualified decoder and numerical
+source behavior control. The historical guide's type 103 annotation is
+not verified for the supplied baseline.
+
+\subsubsection{From record to physical
+result}\label{from-record-to-physical-result}
+
+The execution chain is packed header and payload \ensuremath{\rightarrow} parent/rate chain \ensuremath{\rightarrow}
+local endpoint and radiation/escape context \ensuremath{\rightarrow} \texttt{ucalc} (or native
+equivalent) \ensuremath{\rightarrow} rates and heating/cooling quantities \ensuremath{\rightarrow} matrix insertions
+and emissivity/opacity side effects. \texttt{ucalc} is not a table of
+universal constants: two records with the same data type can yield
+different outputs because of local \(T\), \(n_e\), radiation and optical
+depth or their rate-type usage. A forward/inverse pair can contribute
+two gains and two diagonal losses to the kinetic matrix. Comparing only
+a returned coefficient without its endpoints, sign, units, and live
+context is insufficient. See the source architecture and physical model
+for the full population and transfer sequence.
+
+\textbf{References:} XSTAR Manual, Release 2.5x, Chapters 11--12
+(supplied edition); Bautista \& Kallman (2001), \emph{ApJS} 134, 139;
+Mendoza et al.~(2021), \emph{Atoms} 9, 12,
+\href{https://doi.org/10.3390/atoms9010012}{doi:10.3390/atoms9010012};
+archived \emph{XSTAR atomic database, source architecture, physics, and
+implementation roadmap} (v0.3.200, §§3--6); current
+\texttt{atomic\_database.py}, \texttt{ucalc.py}, and native ATDB
+runtime. The archived prototype implementation claims are not carried
+forward as current status.

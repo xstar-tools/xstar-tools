@@ -1,0 +1,494 @@
+% Standalone print source, adapted from the supplied v0.6.91.5 documentation.
+\phantomsection\label{doc-cpp-index--c-and-native-cli-reference}{}
+
+\section{C++ and native CLI reference}\label{doc-cpp-index}
+
+The non-MPI native CLI is qualified on Linux GCC, macOS Apple Clang (arm64 and x86\_64), and Windows MSYS2 UCRT64/MinGW-w64. True MPI remains an explicit Linux/HPC-oriented build. Windows MPI and MSVC are not planned; Windows local parallel execution uses \xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N}.
+
+\phantomsection\label{doc-cpp-build--native-build}{}
+
+\subsection{Native build}\label{doc-cpp-build}
+
+The accepted native build continues to use the retained GNU Make build rather than translating the scientific tree to a new build system.
+
+\subsubsection{Platform matrix}\label{doc-cpp-build--platform-matrix}
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.26\linewidth-1.04\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.37\linewidth-1.48\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.37\linewidth-1.48\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Platform & Toolchain & Non-MPI native status \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Linux x86\_64 & GCC / GNU Make & ACCEPT \\
+Linux aarch64 (ARM64) & GCC / GNU Make & ACCEPT (0.6.91.1 build; 0.6.91.4 wheel/\allowbreak{}runtime) \\
+macOS arm64 & Apple Clang / GNU Make & ACCEPT \\
+macOS x86\_64 & Apple Clang / GNU Make & ACCEPT \\
+Windows x86\_64 & MSYS2 UCRT64 / MinGW-w64 GCC / GNU Make & ACCEPT \\
+\end{longtable}
+\endgroup
+
+Current five-host CPython 3.13 wheel/installed-runtime closure: \xtcode{0.\allowbreak{}6.\allowbreak{}91.\allowbreak{}4} (ACCEPT). The historical \xtcode{0.\allowbreak{}6.\allowbreak{}88.\allowbreak{}6.\allowbreak{}1.\allowbreak{}2.\allowbreak{}1} four-host qualification remains accepted. The ARM64 native physics/fixed-state regression (0.6.91.2 Tier 1) passed under the uniform platform standard; optional full-model comparison (Tier 2) is \xtcode{NOT\_\allowbreak{}RUN}.
+
+\subsubsection{Source checkout build}\label{doc-cpp-build--source-checkout-build}
+
+Normal non-MPI build:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp -j4
+\end{lstlisting}
+
+Inspect resolved platform values:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp print-config
+\end{lstlisting}
+
+Important build-abstraction variables include:
+
+\begin{lstlisting}
+PLATFORM
+SHLIB_EXT
+EXEEXT
+SHLIB_LDFLAGS
+PIC_FLAGS
+DL_LIBS
+THREAD_LIBS
+RPATH_ORIGIN
+FILESYSTEM_LIBS
+\end{lstlisting}
+
+\paragraph{Linux}\label{doc-cpp-build--linux}
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=linux
+\end{lstlisting}
+
+Requirements include a C++17 compiler, CFITSIO development files, \xtcode{pkg-\allowbreak{}config}, and Python development support for the embedded Python backend.
+
+\paragraph{macOS}\label{doc-cpp-build--macos}
+
+\begin{lstlisting}[language=bash]
+brew install cfitsio pkg-config
+make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=macos
+\end{lstlisting}
+
+The accepted build uses \xtcode{.\allowbreak{}dylib}, \xtcode{@rpath}, and \xtcode{@loader\_\allowbreak{}path} conventions.
+
+\paragraph{Windows}\label{doc-cpp-build--windows}
+
+From an MSYS2 UCRT64 terminal:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=windows
+\end{lstlisting}
+
+Windows builds \xtcode{.\allowbreak{}dll}, \xtcode{.\allowbreak{}dll.\allowbreak{}a}, and \xtcode{.\allowbreak{}exe} artifacts and uses the qualified Win32 process backend. See \hyperref[doc-user-windows_installation_and_usage]{{Windows native installation and usage}} for packages and examples.
+
+Windows MPI is intentionally out of scope.
+
+\subsubsection{Optional MPI build}\label{doc-cpp-build--optional-mpi-build}
+
+\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} is opt-in and not part of \xtcode{all}:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp mpi
+\end{lstlisting}
+
+or:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp xstar-xspec-mpi
+\end{lstlisting}
+
+Override the compiler wrapper when needed:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp mpi MPICXX=/path/to/mpic++
+\end{lstlisting}
+
+The accepted production use case is Linux/HPC. A shared filesystem is required by the current file-backed MPI implementation.
+
+\subsubsection{Python/wheel build controls}\label{doc-cpp-build--python-wheel-build-controls}
+
+The Python packaging hook can request native compilation without changing the qualified Makefile/compiler policy:
+
+\begin{lstlisting}
+XSTAR_TOOLS_NATIVE=auto|required|off
+XSTAR_TOOLS_NATIVE_JOBS=N
+\end{lstlisting}
+
+\xtcode{required} converts missing native prerequisites into a build failure; \xtcode{off} creates a Python-only installation. Packaging policy and direct source-build portability are deliberately treated as separate contracts.
+
+\phantomsection\label{doc-cpp-xstar_cpp--xstar-cpp}{}
+
+\subsection{\texttt{xstar-cpp}}\label{doc-cpp-xstar_cpp}
+
+\xtcode{xstar-\allowbreak{}cpp} runs one native XSTAR calculation. It accepts an XSTAR parameter file or direct \xtcode{key=\allowbreak{}value} parameters.
+
+\subsection{\texttt{xstar-cpp--with-xstar-par}}\label{doc-cpp-xstar_cpp--with-xstar-par}
+
+\begin{lstlisting}[language=bash]
+xstar-cpp \
+  --input xstar.par \
+  --data-dir /path/to/xstar/data \
+  --output-dir run_xstar
+\end{lstlisting}
+
+The parameter file may also be positional:
+
+\begin{lstlisting}[language=bash]
+xstar-cpp xstar.par --data-dir /path/to/xstar/data --output run_xstar
+\end{lstlisting}
+
+Trailing \xtcode{key=\allowbreak{}value} values override values loaded from the file.
+
+\subsubsection{Without a parameter file}\label{doc-cpp-xstar_cpp--without-a-parameter-file}
+
+\begin{lstlisting}[language=bash]
+xstar-cpp \
+  --data-dir /path/to/xstar/data \
+  --output-dir run_direct \
+  spectrum=pow density=1e12 column=1e20 rlogxi=1 \
+  temperature=100 pressure=0.03 npass=1 modelname=direct_example
+\end{lstlisting}
+
+Omitted parameters receive native defaults. See Sections~\ref{xstar-input-parameter-reference} and~\ref{interpreting-native-xstar-results} for the full parameter contract, physical meanings, examples and output interpretation.
+
+\subsubsection{Options}\label{doc-cpp-xstar_cpp--options}
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.32\linewidth-0.64\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.68\linewidth-1.36\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Option & Meaning \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\xtcode{-\allowbreak{}-\allowbreak{}input\space{}\allowbreak{}PATH} & HEASoft/\allowbreak{}IRAF-style \xtcode{.\allowbreak{}par} file \\
+\xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir\space{}\allowbreak{}DIR} & directory containing \xtcode{atdb.\allowbreak{}fits} and \xtcode{coheat.\allowbreak{}dat} \\
+\xtcode{-\allowbreak{}-\allowbreak{}input-\allowbreak{}dir\space{}\allowbreak{}DIR} & source directory for fixed-name inputs such as \xtcode{density.\allowbreak{}dat} \\
+\xtcode{-\allowbreak{}-\allowbreak{}output\space{}\allowbreak{}DIR}, \xtcode{-\allowbreak{}-\allowbreak{}output-\allowbreak{}dir\space{}\allowbreak{}DIR} & output directory \\
+\xtcode{-\allowbreak{}-\allowbreak{}atomic-\allowbreak{}db\space{}\allowbreak{}PATH} & explicit \xtcode{atdb.\allowbreak{}fits} \\
+\xtcode{-\allowbreak{}-\allowbreak{}coheat\space{}\allowbreak{}PATH} & explicit \xtcode{coheat.\allowbreak{}dat} \\
+\xtcode{-\allowbreak{}-\allowbreak{}json-\allowbreak{}summary\space{}\allowbreak{}FILE} & machine-readable run summary \\
+\xtcode{-\allowbreak{}-\allowbreak{}provenance\space{}\allowbreak{}FILE} & additional provenance JSON \\
+`--progress none & text \\
+\xtcode{-\allowbreak{}-\allowbreak{}debug} & show internal version-tagged development/\allowbreak{}qualification diagnostics \\
+\xtcode{-\allowbreak{}-\allowbreak{}threads\space{}\allowbreak{}N} & set \xtcode{OMP\_\allowbreak{}NUM\_\allowbreak{}THREADS} for this model \\
+\xtcode{-\allowbreak{}-\allowbreak{}profile\space{}\allowbreak{}FILE} & frontend wall-time/\allowbreak{}profile JSON \\
+\xtcode{-\allowbreak{}-\allowbreak{}deterministic} & record reproducible-run intent in provenance \\
+\xtcode{-\allowbreak{}-\allowbreak{}print-\allowbreak{}option\space{}\allowbreak{}N} & print the requested completed \xtcode{xout\_\allowbreak{}step.\allowbreak{}log} section \\
+\xtcode{-\allowbreak{}-\allowbreak{}parameters-\allowbreak{}out\space{}\allowbreak{}PATH} & retain/\allowbreak{}write the generated parameter envelope \\
+\xtcode{-\allowbreak{}-\allowbreak{}abi} & print compiled/\allowbreak{}runtime ABI identities \\
+\xtcode{-\allowbreak{}-\allowbreak{}version} & print package/\allowbreak{}science/\allowbreak{}ABI versions \\
+\xtcode{-\allowbreak{}-\allowbreak{}help}, \xtcode{-\allowbreak{}h} & help \\
+\end{longtable}
+\endgroup
+
+\xtcode{run-\allowbreak{}production\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}parameters\space{}\allowbreak{}parameters.\allowbreak{}json\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}output-\allowbreak{}dir\space{}\allowbreak{}DIR} is the low-level production-envelope entry point used internally by the frontend; ordinary users should prefer the parameter-file/direct-value forms above.
+
+\subsubsection{Terminal output}\label{doc-cpp-xstar_cpp--terminal-output}
+
+With the default \xtcode{-\allowbreak{}-\allowbreak{}progress\space{}\allowbreak{}text}, \xtcode{xstar-\allowbreak{}cpp} prints the FORTRAN-style pass header and accepted radial-zone rows, followed by \xtcode{final\space{}\allowbreak{}print}, the spectral-publication messages, and total runtime. Internal version-tagged lines such as \xtcode{V064895\_\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{}} are suppressed in ordinary runs.
+
+Use \xtcode{-\allowbreak{}-\allowbreak{}debug} to restore the full diagnostic stream, or set \xtcode{XSTAR\_\allowbreak{}CPP\_\allowbreak{}DEBUG=\allowbreak{}1} when invoking either \xtcode{xstar-\allowbreak{}cpp} or the low-level \xtcode{xstar\_\allowbreak{}cpp\space{}\allowbreak{}run-\allowbreak{}production} executable. \xtcode{-\allowbreak{}-\allowbreak{}progress\space{}\allowbreak{}json} is an explicit machine-readable frontend mode and continues to emit JSON lifecycle events.
+
+Normal mode also hides legacy first-evaluation and profiling output such as \xtcode{V0648117\_\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{}}, \xtcode{V064896\_\allowbreak{}TYPE50\_\allowbreak{}MODE}, \xtcode{DETAIL\_\allowbreak{}*\_\allowbreak{}SECONDS}, and \xtcode{PUBLIC\_\allowbreak{}*\_\allowbreak{}SECONDS}. These remain available with \xtcode{-\allowbreak{}-\allowbreak{}debug} or \xtcode{XSTAR\_\allowbreak{}CPP\_\allowbreak{}DEBUG=\allowbreak{}1}.
+
+\subsubsection{Atomic-data discovery}\label{doc-cpp-xstar_cpp--atomic-data-discovery}
+
+Explicit paths have priority. If omitted, native discovery considers direct parameter/envelope paths, \xtcode{XSTAR\_\allowbreak{}ATOMIC\_\allowbreak{}DB}/\xtcode{XSTAR\_\allowbreak{}ATDB\_\allowbreak{}FITS}, \xtcode{XSTAR\_\allowbreak{}COHEAT}, \xtcode{XSTAR\_\allowbreak{}DATA}, \xtcode{\$HEADAS/\allowbreak{}refdata}, \xtcode{\$XSTAR\_\allowbreak{}HOME/\allowbreak{}data}, executable/package-relative fallbacks, and the current directory as documented in \hyperref[doc-user-atomic_data]{{Atomic-data setup}}.
+
+\subsubsection{Threads versus processes}\label{doc-cpp-xstar_cpp--threads-versus-processes}
+
+\xtcode{xstar-\allowbreak{}cpp\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}threads\space{}\allowbreak{}N} controls thread-related environment for one model. \xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N} instead launches up to N independent \xtcode{xstar-\allowbreak{}cpp} OS processes.
+
+\phantomsection\label{doc-cpp-xstar_xspec_initable--xstar-xspec-initable}{}
+
+\input{chapters/xstar_parameters}
+
+\input{chapters/xstar_products}
+
+\subsection{\texttt{xstar-xspec-initable}}\label{doc-cpp-xstar_xspec_initable}
+
+\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}initable} is the native XSTAR2XSPEC grid planner. It creates:
+
+\begin{lstlisting}
+xstinitable.lis
+xstinitable.fits
+\end{lstlisting}
+
+The default command contract targets \xtcode{xstar-\allowbreak{}cpp}.
+
+\subsection{\texttt{xstar-xspec-initable--from-xstinitable-par}}\label{doc-cpp-xstar_xspec_initable--from-xstinitable-par}
+
+\begin{lstlisting}[language=bash]
+xstar-xspec-initable \
+  --input xstinitable.par \
+  --data-dir /path/to/xstar/data \
+  --output-dir plan
+\end{lstlisting}
+
+\subsubsection{From direct values}\label{doc-cpp-xstar_xspec_initable--from-direct-values}
+
+\begin{lstlisting}[language=bash]
+xstar-xspec-initable \
+  --output-dir plan \
+  rlogxityp=2 rlogxisof=0 rlogxi=5 rlogxinst=6 rlogxiint=0 \
+  columntyp=2 columnsof=1e20 column=1e24 columnnst=9 columnint=1
+\end{lstlisting}
+
+Trailing \xtcode{key=\allowbreak{}value} arguments override values loaded from \xtcode{-\allowbreak{}-\allowbreak{}input}.
+
+\subsubsection{Options}\label{doc-cpp-xstar_xspec_initable--options}
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.32\linewidth-0.64\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.68\linewidth-1.36\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Option & Meaning \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+`--xstar cpp & fortran\xtcode{,\allowbreak{}\space{}\allowbreak{}}-xstar` \\
+\xtcode{-\allowbreak{}-\allowbreak{}input\space{}\allowbreak{}PATH} & HEASoft/\allowbreak{}IRAF-style \xtcode{xstinitable.\allowbreak{}par} \\
+\xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir\space{}\allowbreak{}DIR}, \xtcode{-\allowbreak{}data-\allowbreak{}dir\space{}\allowbreak{}DIR} & data directory embedded in generated \xtcode{xstar-\allowbreak{}cpp} lines \\
+\xtcode{-\allowbreak{}-\allowbreak{}output-\allowbreak{}dir\space{}\allowbreak{}DIR} & destination for \xtcode{.\allowbreak{}lis} and \xtcode{.\allowbreak{}fits} planner products \\
+\xtcode{-\allowbreak{}-\allowbreak{}help}, \xtcode{-\allowbreak{}h} & help \\
+\end{longtable}
+\endgroup
+
+\xtcode{-\allowbreak{}-\allowbreak{}xstar\space{}\allowbreak{}fortran} preserves the canonical historical \xtcode{xstar\space{}\allowbreak{}key=\allowbreak{}value} command contract. It does not change the grid definition itself.
+
+The generated \xtcode{xstinitable.\allowbreak{}fits} is the canonical metadata input for \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}table} and the complete \xtcode{xstar-\allowbreak{}xspec}/\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} pipelines.
+
+\phantomsection\label{doc-cpp-xstar_xspec_table--xstar-xspec-table}{}
+
+\subsection{\texttt{xstar-xspec-table}}\label{doc-cpp-xstar_xspec_table}
+
+\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}table} converts loopcontrol-ordered \xtcode{xout\_\allowbreak{}spect1.\allowbreak{}fits} files into the four canonical-compatible XSPEC table products:
+
+\begin{lstlisting}
+xout_ain.fits
+xout_aout.fits
+xout_mtable.fits
+xout_etable.fits
+\end{lstlisting}
+
+\subsubsection{Canonical native metadata}\label{doc-cpp-xstar_xspec_table--canonical-native-metadata}
+
+\begin{lstlisting}[language=bash]
+xstar-xspec-table \
+  --initable plan/xstinitable.fits \
+  --output-dir tables \
+  jobs/000001/xout_spect1.fits \
+  jobs/000002/xout_spect1.fits
+\end{lstlisting}
+
+The spectra must be listed in planner \xtcode{loopcontrol} order.
+
+\subsubsection{Legacy characterization metadata}\label{doc-cpp-xstar_xspec_table--legacy-characterization-metadata}
+
+The older metadata-text contract remains available for regression/compatibility work:
+
+\begin{lstlisting}[language=bash]
+xstar-xspec-table \
+  --metadata CONFIG \
+  --output-dir tables \
+  xout_spect1_1.fits xout_spect1_2.fits
+\end{lstlisting}
+
+Exactly one of \xtcode{-\allowbreak{}-\allowbreak{}initable} or \xtcode{-\allowbreak{}-\allowbreak{}metadata} is required.
+
+\subsubsection{Options}\label{doc-cpp-xstar_xspec_table--options}
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.32\linewidth-0.64\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.68\linewidth-1.36\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Option & Meaning \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\xtcode{-\allowbreak{}-\allowbreak{}initable\space{}\allowbreak{}PATH} & native/\allowbreak{}canonical \xtcode{xstinitable.\allowbreak{}fits} metadata \\
+\xtcode{-\allowbreak{}-\allowbreak{}metadata\space{}\allowbreak{}PATH} & legacy characterization metadata text \\
+\xtcode{-\allowbreak{}-\allowbreak{}output-\allowbreak{}dir\space{}\allowbreak{}DIR} & destination for the four table products \\
+positional spectra & one or more \xtcode{xout\_\allowbreak{}spect1.\allowbreak{}fits} files in loopcontrol order \\
+\xtcode{-\allowbreak{}-\allowbreak{}help}, \xtcode{-\allowbreak{}h} & help \\
+\end{longtable}
+\endgroup
+
+For ordinary production use, prefer \xtcode{-\allowbreak{}-\allowbreak{}initable}. The complete \xtcode{xstar-\allowbreak{}xspec} driver invokes this stage automatically after all grid jobs succeed.
+
+\phantomsection\label{doc-cpp-xstar_xspec--xstar-xspec}{}
+
+\subsection{\texttt{xstar-xspec}}\label{doc-cpp-xstar_xspec}
+
+\xtcode{xstar-\allowbreak{}xspec} is the complete native serial/local-process XSTAR2XSPEC driver:
+
+\begin{lstlisting}
+xstar-xspec-initable -> bounded xstar-cpp grid -> loopcontrol gather -> xstar-xspec-table
+\end{lstlisting}
+
+\subsection{\texttt{xstar-xspec--from-xstinitable-par}}\label{doc-cpp-xstar_xspec--from-xstinitable-par}
+
+Serial:
+
+\begin{lstlisting}[language=bash]
+xstar-xspec --input xstinitable.par --output-dir run_serial --processes 1
+\end{lstlisting}
+
+Two simultaneous XSTAR processes:
+
+\begin{lstlisting}[language=bash]
+xstar-xspec \
+  --input xstinitable.par \
+  --data-dir /path/to/xstar/data \
+  --output-dir run_local2 \
+  --processes 2
+\end{lstlisting}
+
+\xtcode{-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N} means independent \textbf{OS processes}, not C++ threads. \xtcode{-\allowbreak{}-\allowbreak{}workers\space{}\allowbreak{}N} and \xtcode{-\allowbreak{}j\space{}\allowbreak{}N} are compatibility aliases. \xtcode{-\allowbreak{}np} is reserved for MPI launchers.
+
+\subsubsection{Direct grid parameters}\label{doc-cpp-xstar_xspec--direct-grid-parameters}
+
+\xtcode{-\allowbreak{}-\allowbreak{}input} is optional when the full \xtcode{xstinitable} parameter set is supplied as trailing \xtcode{key=\allowbreak{}value} values:
+
+\begin{lstlisting}[language=bash]
+xstar-xspec --output-dir run_direct --processes 2 \
+  rlogxityp=2 rlogxisof=0 rlogxi=5 rlogxinst=6 rlogxiint=0 \
+  columntyp=2 columnsof=1e20 column=1e24 columnnst=9 columnint=1
+\end{lstlisting}
+
+Trailing values override \xtcode{-\allowbreak{}-\allowbreak{}input} values.
+
+\subsubsection{Options}\label{doc-cpp-xstar_xspec--options}
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.32\linewidth-0.64\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.68\linewidth-1.36\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Option & Meaning \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\xtcode{-\allowbreak{}-\allowbreak{}input\space{}\allowbreak{}PATH} & \xtcode{xstinitable.\allowbreak{}par} \\
+\xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir\space{}\allowbreak{}DIR}, \xtcode{-\allowbreak{}data-\allowbreak{}dir\space{}\allowbreak{}DIR} & explicit atomic-data directory \\
+\xtcode{-\allowbreak{}-\allowbreak{}output-\allowbreak{}dir\space{}\allowbreak{}DIR}, \xtcode{-\allowbreak{}-\allowbreak{}output\space{}\allowbreak{}DIR} & final XSTAR2XSPEC output directory \\
+\xtcode{-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N} & maximum simultaneous \xtcode{xstar-\allowbreak{}cpp} OS processes \\
+\xtcode{-\allowbreak{}-\allowbreak{}workers\space{}\allowbreak{}N}, \xtcode{-\allowbreak{}j\space{}\allowbreak{}N} & compatibility aliases for \xtcode{-\allowbreak{}-\allowbreak{}processes} \\
+\xtcode{-\allowbreak{}-\allowbreak{}save} & compatibility flag; work/\allowbreak{}products are already preserved by default \\
+\xtcode{-\allowbreak{}-\allowbreak{}cleanup-\allowbreak{}work} & remove \xtcode{xstar2xspec-\allowbreak{}work/\allowbreak{}\allowbreak{}} only after full success \\
+\xtcode{-\allowbreak{}-\allowbreak{}restart} & reuse completed jobs with required success products \\
+\xtcode{-\allowbreak{}-\allowbreak{}verbose} & replay child output while assembling deterministic root log \\
+\xtcode{-\allowbreak{}-\allowbreak{}initable-\allowbreak{}bin\space{}\allowbreak{}PATH} & override \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}initable} executable \\
+\xtcode{-\allowbreak{}-\allowbreak{}xstar-\allowbreak{}cpp\space{}\allowbreak{}PATH} & override \xtcode{xstar-\allowbreak{}cpp} executable \\
+\xtcode{-\allowbreak{}-\allowbreak{}table-\allowbreak{}bin\space{}\allowbreak{}PATH} & override \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}table} executable \\
+\xtcode{-\allowbreak{}-\allowbreak{}version} & package version \\
+\xtcode{-\allowbreak{}-\allowbreak{}help}, \xtcode{-\allowbreak{}h} & help \\
+\end{longtable}
+\endgroup
+
+If \xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir} is omitted, each \xtcode{xstar-\allowbreak{}cpp} child applies normal native data discovery.
+
+\subsubsection{Restart and work directory}\label{doc-cpp-xstar_xspec--restart-and-work-directory}
+
+With \xtcode{-\allowbreak{}-\allowbreak{}restart}, a job is reusable only when \xtcode{xout\_\allowbreak{}spect1.\allowbreak{}fits}, \xtcode{xout\_\allowbreak{}step.\allowbreak{}log}, and \xtcode{xstar-\allowbreak{}cpp.\allowbreak{}success} exist. Partial/failed products remain available for inspection.
+
+The work tree is:
+
+\begin{lstlisting}
+xstar2xspec-work/jobs/NNNNNN/
+\end{lstlisting}
+
+Final root products are \xtcode{xout\_\allowbreak{}ain.\allowbreak{}fits}, \xtcode{xout\_\allowbreak{}aout.\allowbreak{}fits}, \xtcode{xout\_\allowbreak{}mtable.\allowbreak{}fits}, \xtcode{xout\_\allowbreak{}etable.\allowbreak{}fits}, and the canonical concatenated \xtcode{xout\_\allowbreak{}step.\allowbreak{}log}.
+
+\phantomsection\label{doc-cpp-xstar_xspec_mpi--xstar-xspec-mpi}{}
+
+\subsection{\texttt{xstar-xspec-mpi}}\label{doc-cpp-xstar_xspec_mpi}
+
+\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} is the accepted true-MPI XSTAR2XSPEC executable. It is separate from local-process \xtcode{xstar-\allowbreak{}xspec}. The production use case is Linux/HPC; \textbf{Windows MPI is not planned}.
+
+\subsubsection{Build}\label{doc-cpp-xstar_xspec_mpi--build}
+
+MPI is not part of the default build:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp
+\end{lstlisting}
+
+Build it explicitly:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp mpi
+\end{lstlisting}
+
+or:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp xstar-xspec-mpi
+\end{lstlisting}
+
+Override the MPI compiler wrapper when needed:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp mpi MPICXX=/path/to/mpic++
+\end{lstlisting}
+
+\subsubsection{Run}\label{doc-cpp-xstar_xspec_mpi--run}
+
+\begin{lstlisting}[language=bash]
+mpirun -np 4 xstar-xspec-mpi \
+  --input xstinitable.par \
+  --data-dir /shared/xstar/data \
+  --output-dir /shared/run_mpi
+\end{lstlisting}
+
+Direct \xtcode{key=\allowbreak{}value} grid input is also accepted.
+
+\subsubsection{Options}\label{doc-cpp-xstar_xspec_mpi--options}
+
+\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} accepts \xtcode{-\allowbreak{}-\allowbreak{}input}, \xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir}, \xtcode{-\allowbreak{}-\allowbreak{}output-\allowbreak{}dir}/\xtcode{-\allowbreak{}-\allowbreak{}output}, \xtcode{-\allowbreak{}-\allowbreak{}save}, \xtcode{-\allowbreak{}-\allowbreak{}cleanup-\allowbreak{}work}, \xtcode{-\allowbreak{}-\allowbreak{}restart}, \xtcode{-\allowbreak{}-\allowbreak{}verbose}, \xtcode{-\allowbreak{}-\allowbreak{}initable-\allowbreak{}bin}, \xtcode{-\allowbreak{}-\allowbreak{}xstar-\allowbreak{}cpp}, \xtcode{-\allowbreak{}-\allowbreak{}table-\allowbreak{}bin}, \xtcode{-\allowbreak{}-\allowbreak{}version}, and \xtcode{-\allowbreak{}-\allowbreak{}help} with the same meanings as the corresponding local-process driver.
+
+There is deliberately \textbf{no} \xtcode{-\allowbreak{}-\allowbreak{}processes}, \xtcode{-\allowbreak{}-\allowbreak{}workers}, or \xtcode{-\allowbreak{}j} process-count option. Concurrency is selected by \xtcode{mpirun}/\xtcode{mpiexec\space{}\allowbreak{}-\allowbreak{}np\space{}\allowbreak{}N}; attempts to use local process-count options are rejected.
+
+\subsubsection{Rank model}\label{doc-cpp-xstar_xspec_mpi--rank-model}
+
+Every rank, including rank 0, participates in XSTAR job execution. Jobs are claimed dynamically through an MPI-3 RMA queue, with at most one \xtcode{xstar-\allowbreak{}cpp} child per rank.
+
+Rank 0 additionally owns planning, final success checking, canonical STEP concatenation, loopcontrol-ordered spectrum gathering, and the final \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}table} invocation. Rank identity/completion order never determines scientific placement; \xtcode{loopcontrol} does.
+
+\subsubsection{Filesystem requirement}\label{doc-cpp-xstar_xspec_mpi--filesystem-requirement}
+
+The current MPI implementation uses job directories as the inter-stage scientific boundary, so all ranks must see the same executables, output directory, atomic-data directory, and any referenced spectrum/density input files. A shared filesystem and an explicit shared \xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir} are recommended for multi-node use.
+
+\subsubsection{Failure and restart}\label{doc-cpp-xstar_xspec_mpi--failure-and-restart}
+
+A failing rank marks the distributed queue failed; other ranks stop claiming work and active children are terminated when peer failure is observed. Final XSPEC tables are not published for a failed MPI run, while partial products remain for inspection.
+
+\xtcode{-\allowbreak{}-\allowbreak{}restart} reuses a job only when \xtcode{xout\_\allowbreak{}spect1.\allowbreak{}fits}, \xtcode{xout\_\allowbreak{}step.\allowbreak{}log}, and \xtcode{xstar-\allowbreak{}cpp.\allowbreak{}success} all exist.
+
+\phantomsection\label{doc-cpp-c_abi--c-abi}{}
+
+\subsection{C ABI}\label{doc-cpp-c_abi}
+
+The current public C API ABI is \xtcode{60487}; the production-zone ABI is \xtcode{6048110}. ABI versions are independent of both the Python distribution version and the frozen science revision.
+
+\xtcode{xstar-\allowbreak{}cpp} queries the linked ABI identities before scientific execution and fails clearly if the packaged frontend and linked production libraries do not agree.
+
+Compatibility rules:
+
+\begin{enumerate}
+\item
+  do not change ABI numbers for documentation/API-only productization;
+\item
+  change an ABI only when its exported binary contract changes;
+\item
+  keep the science revision independent unless scientific behavior is intentionally reopened;
+\item
+  fail before science when a required runtime ABI is incompatible.
+\end{enumerate}
+
+The exported-function inventory and implementation details are documented in \xtcode{docs/\allowbreak{}developer/\allowbreak{}c\_\allowbreak{}abi.\allowbreak{}md}.

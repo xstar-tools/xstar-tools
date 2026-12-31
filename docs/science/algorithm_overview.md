@@ -1,5 +1,7 @@
 # Algorithm overview
 
+For the physical assumptions, rate equations, thermal balance and transfer approximations, see {doc}`physical_model`.
+
 At a high level, a source-faithful XSTAR calculation performs:
 
 1. parameter/data initialization and atomic-record pointer construction;

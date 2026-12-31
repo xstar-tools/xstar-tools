@@ -1,0 +1,25 @@
+% Standalone print source, adapted from the supplied v0.6.91.5 documentation.
+\phantomsection\label{doc-index--xstar-tools-documentation}{}
+
+\section{xstar-tools documentation}\label{doc-index}
+
+\xtcode{xstar-\allowbreak{}tools} provides Python, command-line, shared-C++, and native interfaces for XSTAR atomic data and source-faithful XSTAR execution. Distribution/productization versions evolve independently from the accepted scientific revision.
+
+\textbf{Accepted native non-MPI portability baselines:} Linux GCC x86\_64 and aarch64, macOS arm64/x86\_64 with Apple Clang, and Windows MSYS2 UCRT64/MinGW-w64. The five-host CPython 3.13 installed-wheel qualification, \textbf{0.6.91.4 --- CROSS\_PLATFORM\_CLOSURE}, is ACCEPTED (2026-10-08). Linux ARM64 build (0.6.91.1) and packaging (0.6.91.3) are also ACCEPTED. The ARM64 physics/fixed-state science regression checks passed under the same platform-level standard as other hosts. The separate, optional external-data full-model comparison in the historical 0.6.91.2 runner remains \textbf{NOT\_RUN}; it is not a prerequisite that was imposed on macOS or Windows, nor evidence of a failed model. Conda-forge Linux ARM64 packages are publicly available and 0.6.91.5 platform enablement is ACCEPTED; the channel's published package version is independently tracked from the source release. Windows conda packages are not supported; MSVC and Windows MPI are not planned. Local Windows parallelism is available through \xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N}.
+
+Useful starting points:
+
+\begin{itemize}
+\item
+  \hyperref[doc-user-installation]{{Installation}} --- installation and native source-build prerequisites;
+\item
+  \hyperref[doc-user-cli]{{Command-line interfaces}} --- current command-line entry points and compatibility commands;
+\item
+  \hyperref[doc-user-atomic_data]{{Atomic-data setup}} --- \xtcode{atdb.\allowbreak{}fits} / \xtcode{coheat.\allowbreak{}dat} discovery and setup;
+\item
+  \hyperref[doc-python-index]{{Python guide}} --- Python execution, atomic-data, output, and XSPEC-table workflows;
+\item
+  \hyperref[doc-cpp-index]{{C++ and native CLI reference}} --- complete native executable reference;
+\item
+  \hyperref[doc-developer-qualification]{{Qualification policy}} --- current compact qualification/freeze policy.
+\end{itemize}

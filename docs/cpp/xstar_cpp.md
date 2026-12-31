@@ -29,7 +29,7 @@ xstar-cpp \
   temperature=100 pressure=0.03 npass=1 modelname=direct_example
 ```
 
-Supply the full parameter contract required by the selected model when using direct values.
+Omitted parameters receive native defaults. For the complete contract, physical meanings, examples and output interpretation, see {doc}`xstar_parameters` and {doc}`xstar_products`.
 
 ## Options
 
@@ -43,7 +43,7 @@ Supply the full parameter contract required by the selected model when using dir
 | `--coheat PATH` | explicit `coheat.dat` |
 | `--json-summary FILE` | machine-readable run summary |
 | `--provenance FILE` | additional provenance JSON |
-| `--progress none|text|json` | progress format; default `text` |
+| `--progress none\|text\|json` | progress format; default `text` |
 | `--debug` | show internal version-tagged development/qualification diagnostics |
 | `--threads N` | set `OMP_NUM_THREADS` for this model |
 | `--profile FILE` | frontend wall-time/profile JSON |

@@ -1,0 +1,1166 @@
+% Standalone print source, adapted from the supplied v0.6.91.5 documentation.
+\phantomsection\label{doc-user-index--user-guide}{}
+
+\section{User guide}\label{doc-user-index}
+
+Start here to install \xtcode{xstar-\allowbreak{}tools}, configure XSTAR atomic data, run a model, build XSPEC tables, choose an execution backend, or inspect outputs.
+
+For Python applications, continue with the \hyperref[doc-python-index]{{Python guide}} guide. For direct native executables, see \hyperref[doc-cpp-index]{{C++ and native CLI reference}}.
+
+\phantomsection\label{doc-user-installation--installation}{}
+
+\subsection{Installation}\label{doc-user-installation}
+
+\xtcode{pyproject.\allowbreak{}toml} is the authoritative Python package metadata/build configuration. The small \xtcode{setup.\allowbreak{}py} file exists only to register the native setuptools build hook.
+
+The established release-wheel policy targets CPython 3.9--3.14 on Linux x86\_64 (\xtcode{manylinux\_\allowbreak{}2\_\allowbreak{}28\_\allowbreak{}x86\_\allowbreak{}64}), macOS arm64/x86\_64 (\xtcode{macosx\_\allowbreak{}11\_\allowbreak{}0\_\allowbreak{}*}), and Windows AMD64 (\xtcode{win\_\allowbreak{}amd64}). Linux aarch64 (\xtcode{manylinux\_\allowbreak{}2\_\allowbreak{}28\_\allowbreak{}aarch64}) was additionally qualified for CPython 3.11/3.13 in 0.6.91.3 and as part of the \textbf{five-host CPython 3.13 cross-platform closure (0.6.91.4, ACCEPT)}. The full Linux ARM64 CPython 3.9--3.14 release matrix has not yet been independently confirmed. \xtcode{0.\allowbreak{}6.\allowbreak{}89.\allowbreak{}5\space{}\allowbreak{}—\space{}\allowbreak{}PYPI\_\allowbreak{}CROSS\_\allowbreak{}PLATFORM\_\allowbreak{}RELEASE\_\allowbreak{}CLOSURE} is the historical first cross-platform PyPI release baseline. The frozen science revision and public ABIs are unchanged. Qualification of candidate wheels does not establish their publication or availability from PyPI.
+
+The PyPI Linux, macOS, and Windows binary profiles omit the optional standalone Python-embedding plugin so distributable wheels do not acquire a Python-runtime library dependency. The default source/native installation profile remains full. Python-driven \xtcode{zone-\allowbreak{}cpp}, the public C API, \xtcode{xstar-\allowbreak{}cpp}, and XSTAR2XSPEC executables remain present. MPI remains opt-in and \xtcode{atdb.\allowbreak{}fits} remains external. Package metadata uses the SPDX expression \xtcode{GPL-\allowbreak{}3.\allowbreak{}0-\allowbreak{}only} and ships the GNU GPL Version 3 \xtcode{LICENSE} file. Native macOS and Windows release wheels are built/tested on GitHub-hosted runners; local access to those operating systems is not required.
+
+\subsubsection{Python package installation}\label{doc-user-installation--python-package-installation}
+
+For a released package:
+
+\begin{lstlisting}[language=bash]
+python -m pip install xstar-tools
+\end{lstlisting}
+
+For a source archive or checkout:
+
+\begin{lstlisting}[language=bash]
+python -m pip install .
+\end{lstlisting}
+
+A Python-only installation is explicit:
+
+\begin{lstlisting}[language=bash]
+XSTAR_TOOLS_NATIVE=off python -m pip install .
+\end{lstlisting}
+
+To require native compilation instead of allowing fallback:
+
+\begin{lstlisting}[language=bash]
+XSTAR_TOOLS_NATIVE=required python -m pip install .
+\end{lstlisting}
+
+The native packaging hook stages \xtcode{xstar-\allowbreak{}cpp}, \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}initable}, \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}table}, and \xtcode{xstar-\allowbreak{}xspec} plus their platform-native shared libraries. It does not stage \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi}, and it does not bundle \xtcode{atdb.\allowbreak{}fits}.
+
+\xtcode{XSTAR\_\allowbreak{}TOOLS\_\allowbreak{}NATIVE\_\allowbreak{}JOBS=\allowbreak{}N} controls Make parallelism used by the Python build hook.
+
+The wheel/packaging policy is separate from the direct native source-build qualification described below; do not infer source-build support from an older wheel-policy milestone.
+
+\subsubsection{Conda packaging}\label{doc-user-installation--conda-packaging}
+
+\xtcode{0.\allowbreak{}6.\allowbreak{}90.\allowbreak{}1\space{}\allowbreak{}—\space{}\allowbreak{}CONDA\_\allowbreak{}NATIVE\_\allowbreak{}HOST\_\allowbreak{}QUALIFICATION} qualifies the refreshed conda-forge v1 recipe natively on Linux x86\_64, macOS arm64, and macOS Intel x86\_64. CFITSIO is resolved from the conda environment rather than vendored. MPI, the standalone Python-embedding plugin, and \xtcode{atdb.\allowbreak{}fits} are not part of the ordinary conda package. Windows conda packages are not supported. Windows native support remains on the accepted PyPI/MSYS2 UCRT64/MinGW-w64 path; MSVC and Windows MPI are not planned.
+
+The public conda-forge package is available now. Install with:
+
+\begin{lstlisting}[language=bash]
+conda install -c conda-forge xstar-tools
+\end{lstlisting}
+
+Conda-forge publishes packages for \xtcode{linux-\allowbreak{}64}, \xtcode{linux-\allowbreak{}aarch64}, \xtcode{osx-\allowbreak{}arm64}, and \xtcode{osx-\allowbreak{}64}. Linux ARM64 (\xtcode{linux-\allowbreak{}aarch64}) enablement was accepted in 0.6.91.5; a public-channel \xtcode{conda\space{}\allowbreak{}search} confirmed version \xtcode{0.\allowbreak{}6.\allowbreak{}90.\allowbreak{}5.\allowbreak{}8} for Python 3.11--3.15. This is a distribution-platform acceptance, distinct from the version of the current source tree and from full scientific model validation. Check the conda-forge channel for the latest build on each platform. See \hyperref[doc-developer-conda_linux_arm64_0_6_91_5]{{0.6.91.5 --- CONDA\_FORGE\_LINUX\_ARM64\_ENABLEMENT}}.
+
+\subsubsection{Native source builds}\label{doc-user-installation--native-source-builds}
+
+The current accepted non-MPI source and wheel qualification covers five native architectures (with CPython 3.13 in the five-host wheel closure):
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.26\linewidth-1.04\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.37\linewidth-1.48\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.37\linewidth-1.48\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Platform & Toolchain & Status \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Linux x86\_64 & GCC / GNU Make & ACCEPT \\
+Linux aarch64 (ARM64) & GCC / GNU Make & ACCEPT: 0.6.91.1 build; 0.6.91.3/\allowbreak{}0.6.91.4 packaging/\allowbreak{}runtime \\
+macOS arm64 & Apple Clang / GNU Make & ACCEPT \\
+macOS x86\_64 & Apple Clang / GNU Make & ACCEPT \\
+Windows x86\_64 & MSYS2 UCRT64 / MinGW-w64 GCC / GNU Make & ACCEPT \\
+\end{longtable}
+\endgroup
+
+The latest five-host packaging and installed-runtime closure is \xtcode{0.\allowbreak{}6.\allowbreak{}91.\allowbreak{}4} (ACCEPT); the earlier \xtcode{0.\allowbreak{}6.\allowbreak{}88.\allowbreak{}6.\allowbreak{}1.\allowbreak{}2.\allowbreak{}1} four-host source/fixed-state baseline remains accepted. ARM64 platform-level native physics/fixed-state regression is accepted; an optional complete astrophysical real-model comparison (0.6.91.2 Tier 2) remains \xtcode{NOT\_\allowbreak{}RUN} without external pinned references. The accepted platform matrix is summarized above.
+
+\paragraph{Linux}\label{doc-user-installation--linux}
+
+Typical prerequisites are:
+
+\begin{itemize}
+\item
+  a C++17 compiler;
+\item
+  GNU Make;
+\item
+  Python development support / \xtcode{python3-\allowbreak{}config};
+\item
+  CFITSIO development headers/libraries;
+\item
+  \xtcode{pkg-\allowbreak{}config}.
+\end{itemize}
+
+On Debian/Ubuntu, CFITSIO development files are normally provided by \xtcode{libcfitsio-\allowbreak{}dev}.
+
+Build:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=linux
+\end{lstlisting}
+
+\paragraph{macOS}\label{doc-user-installation--macos}
+
+Install:
+
+\begin{lstlisting}[language=bash]
+brew install cfitsio pkg-config
+\end{lstlisting}
+
+Build:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=macos
+\end{lstlisting}
+
+The qualified macOS build uses Apple Clang, \xtcode{.\allowbreak{}dylib} libraries, \xtcode{@rpath} install names, and \xtcode{@loader\_\allowbreak{}path} sibling discovery.
+
+\paragraph{Windows}\label{doc-user-installation--windows}
+
+Use an \textbf{MSYS2 UCRT64} terminal. The accepted dependency set and detailed build/run instructions are in \hyperref[doc-user-windows_installation_and_usage]{{Windows native installation and usage}}.
+
+The normal build is:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=windows
+\end{lstlisting}
+
+Windows MPI is not part of the accepted Windows contract.
+
+\subsubsection{Optional MPI build}\label{doc-user-installation--optional-mpi-build}
+
+MPI is not part of the normal build. On an MPI-capable Linux/HPC environment:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp mpi
+\end{lstlisting}
+
+or:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp xstar-xspec-mpi
+\end{lstlisting}
+
+The wrapper can be overridden with \xtcode{MPICXX=\allowbreak{}/\allowbreak{}path/\allowbreak{}to/\allowbreak{}mpic++}.
+
+\subsubsection{Editable development checkout}\label{doc-user-installation--editable-development-checkout}
+
+\begin{lstlisting}[language=bash]
+python -m pip install -e '.[dev]'
+\end{lstlisting}
+
+For documentation dependencies:
+
+\begin{lstlisting}[language=bash]
+python -m pip install -e '.[docs]'
+\end{lstlisting}
+
+\subsubsection{Verify the installation}\label{doc-user-installation--verify-the-installation}
+
+\begin{lstlisting}[language=bash]
+xstar-tools version
+xstar-tools backends
+xstar-tools doctor
+\end{lstlisting}
+
+For native binaries:
+
+\begin{lstlisting}[language=bash]
+src/xstar_tools/xstar/cpp/xstar-cpp --version
+src/xstar_tools/xstar/cpp/xstar-cpp --abi
+\end{lstlisting}
+
+\subsubsection{Atomic data is separate}\label{doc-user-installation--atomic-data-is-separate}
+
+\xtcode{atdb.\allowbreak{}fits} and \xtcode{coheat.\allowbreak{}dat} are not silently downloaded as part of a normal model run. See \hyperref[doc-user-atomic_data]{{Atomic-data setup}} for explicit setup and discovery precedence.
+
+\phantomsection\label{doc-user-windows_installation_and_usage--windows-native-installation-and-usage}{}
+
+\subsection{Windows native installation and usage}\label{doc-user-windows_installation_and_usage}
+
+\xtcode{xstar-\allowbreak{}tools} supports a native Windows build through \textbf{MSYS2 UCRT64}, MinGW-w64 GCC, GNU Make, CFITSIO, and pkg-config. The historical four-host source/fixed-state portability baseline, \xtcode{0.\allowbreak{}6.\allowbreak{}88.\allowbreak{}6.\allowbreak{}1.\allowbreak{}2.\allowbreak{}1}, qualified this toolchain; the newer \textbf{five-host CPython 3.13 wheel/installed-runtime closure, \xtcode{0.\allowbreak{}6.\allowbreak{}91.\allowbreak{}4}, is also ACCEPTED}, including Windows UCRT64. Windows passes warning-free native compilation, PE DLL/import-library/export checks, shared-library discovery, the Win32 process layer, local-process XSTAR2XSPEC scheduling, fixed-state same-host determinism and cross-platform reference equivalence, the embedded Python backend, the Python bridge, and the existing regression suite.
+
+Windows MPI is not part of the accepted Windows contract. Use \xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N} for local parallel XSTAR2XSPEC work on Windows. Do not expect \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} to be produced by the Windows build.
+
+The accepted Windows fixed-state run reproduces the canonical FITS payload byte-exactly. Its text products may use CRLF line endings; the qualified cross-platform comparison normalizes line endings and requires exact discrete state plus strict numerical equivalence.
+
+\subsubsection{1. Install MSYS2 and open UCRT64}\label{doc-user-windows_installation_and_usage--install-msys2-and-open-ucrt64}
+
+Install MSYS2 from its normal Windows installer, then open the \textbf{MSYS2 UCRT64} terminal. The shell must report:
+
+\begin{lstlisting}[language=bash]
+echo "$MSYSTEM"
+\end{lstlisting}
+
+with:
+
+\begin{lstlisting}
+UCRT64
+\end{lstlisting}
+
+Do not use the plain MSYS shell for the native XSTAR build.
+
+Update the package database and base installation as needed:
+
+\begin{lstlisting}[language=bash]
+pacman -Syu
+\end{lstlisting}
+
+If MSYS2 asks you to close and reopen the terminal during a full update, do that and rerun the update command until it completes normally.
+
+\subsubsection{2. Install native build dependencies}\label{doc-user-windows_installation_and_usage--install-native-build-dependencies}
+
+For \xtcode{xstar-\allowbreak{}cpp} and the native C++ runtime:
+
+\begin{lstlisting}[language=bash]
+pacman -S --needed \
+  make \
+  mingw-w64-ucrt-x86_64-gcc \
+  mingw-w64-ucrt-x86_64-binutils \
+  mingw-w64-ucrt-x86_64-cfitsio \
+  mingw-w64-ucrt-x86_64-pkgconf
+\end{lstlisting}
+
+For the complete build, embedded Python backend, and qualification tests, also install:
+
+\begin{lstlisting}[language=bash]
+pacman -S --needed \
+  mingw-w64-ucrt-x86_64-python \
+  mingw-w64-ucrt-x86_64-python-pytest
+\end{lstlisting}
+
+Verify the environment:
+
+\begin{lstlisting}[language=bash]
+echo "$MSYSTEM"
+g++ --version
+make --version
+python --version
+pkg-config --modversion cfitsio
+pkg-config --cflags --libs cfitsio
+\end{lstlisting}
+
+\subsubsection{3. Extract a source release}\label{doc-user-windows_installation_and_usage--extract-a-source-release}
+
+Windows drive \xtcode{C:\allowbreak{}} is visible in MSYS2 as \xtcode{/\allowbreak{}c}. For example, if the source archive is in \xtcode{C:\allowbreak{}\textbackslash{}Users\textbackslash{}you\textbackslash{}Downloads}:
+
+\begin{lstlisting}[language=bash]
+cd /c/Users/you/Downloads
+tar -xzf xstar_tools-<version>.tar.gz
+cd xstar_tools-<version>/src/xstar_tools/xstar/cpp
+\end{lstlisting}
+
+For a Git checkout, enter the same \xtcode{src/\allowbreak{}xstar\_\allowbreak{}tools/\allowbreak{}xstar/\allowbreak{}cpp} directory.
+
+\subsubsection{4. Inspect the Windows build contract}\label{doc-user-windows_installation_and_usage--inspect-the-windows-build-contract}
+
+\begin{lstlisting}[language=bash]
+make PLATFORM=windows print-config
+\end{lstlisting}
+
+The important values include:
+
+\begin{lstlisting}
+PLATFORM=windows
+SHLIB_EXT=.dll
+EXEEXT=.exe
+V0682401_PRODUCTION_COMPILER=MINGW64
+\end{lstlisting}
+
+CFITSIO should normally report \xtcode{CFITSIO\_\allowbreak{}DISCOVERY=\allowbreak{}pkg-\allowbreak{}config} in the qualified MSYS2 UCRT64 environment.
+
+\subsubsection{\texorpdfstring{5. Build \xtcode{xstar-\allowbreak{}cpp}}{5. Build }}\label{doc-user-windows_installation_and_usage--build-xstar-cpp}
+
+To build only the standalone native XSTAR frontend and its required DLLs:
+
+\begin{lstlisting}[language=bash]
+make -j4 PLATFORM=windows xstar-cpp.exe
+\end{lstlisting}
+
+To build the complete non-MPI Windows native target set:
+
+\begin{lstlisting}[language=bash]
+make -j4 PLATFORM=windows
+\end{lstlisting}
+
+The build produces executables such as:
+
+\begin{lstlisting}
+xstar-cpp.exe
+xstar_cpp.exe
+xstar-xspec-initable.exe
+xstar-xspec-table.exe
+xstar-xspec.exe
+\end{lstlisting}
+
+and XSTAR DLLs such as:
+
+\begin{lstlisting}
+libxstar_api.dll
+libxstar_production_zone.dll
+libxstar_local_zone.dll
+libxstar_engine.dll
+libxstar_solver.dll
+libxstar_emissivity.dll
+libxstar_opacity.dll
+libxstar_thermal.dll
+\end{lstlisting}
+
+MinGW import libraries use the \xtcode{.\allowbreak{}dll.\allowbreak{}a} suffix.
+
+Check the frontend version:
+
+\begin{lstlisting}[language=bash]
+./xstar-cpp.exe --version
+./xstar-cpp.exe --abi
+\end{lstlisting}
+
+For an initial source-tree run, keep \xtcode{xstar-\allowbreak{}cpp.\allowbreak{}exe} in the same build directory as the generated \xtcode{libxstar\_\allowbreak{}*.\allowbreak{}dll} files.
+
+\subsubsection{6. Configure XSTAR atomic data}\label{doc-user-windows_installation_and_usage--configure-xstar-atomic-data}
+
+A real XSTAR calculation requires \xtcode{atdb.\allowbreak{}fits} and \xtcode{coheat.\allowbreak{}dat}. They are external data and are not bundled into the source archive.
+
+For example, if the files are stored in:
+
+\begin{lstlisting}
+C:\xstar\data\atdb.fits
+C:\xstar\data\coheat.dat
+\end{lstlisting}
+
+then the MSYS2 path is:
+
+\begin{lstlisting}
+/c/xstar/data
+\end{lstlisting}
+
+Verify them:
+
+\begin{lstlisting}[language=bash]
+ls -lh /c/xstar/data/atdb.fits
+ls -lh /c/xstar/data/coheat.dat
+\end{lstlisting}
+
+The clearest first run uses an explicit directory:
+
+\begin{lstlisting}[language=bash]
+./xstar-cpp.exe --data-dir /c/xstar/data ...
+\end{lstlisting}
+
+You can instead set:
+
+\begin{lstlisting}[language=bash]
+export XSTAR_DATA=/c/xstar/data
+\end{lstlisting}
+
+Native discovery also honors the established explicit-file and environment-variable precedence, including \xtcode{XSTAR\_\allowbreak{}ATOMIC\_\allowbreak{}DB}, \xtcode{XSTAR\_\allowbreak{}ATDB\_\allowbreak{}FITS}, \xtcode{XSTAR\_\allowbreak{}COHEAT}, \xtcode{XSTAR\_\allowbreak{}DATA}, and \xtcode{HEADAS/\allowbreak{}refdata} when those locations are configured.
+
+\subsubsection{7. Run a small included example}\label{doc-user-windows_installation_and_usage--run-a-small-included-example}
+
+From \xtcode{src/\allowbreak{}xstar\_\allowbreak{}tools/\allowbreak{}xstar/\allowbreak{}cpp}, a useful first real calculation is the included C5 parameter file:
+
+\begin{lstlisting}[language=bash]
+./xstar-cpp.exe \
+  --input ../../../../qualification/c5_terminal_step_0_6_82_6/params/c5_ne1e8.par \
+  --data-dir /c/xstar/data \
+  --output-dir run_c5_windows
+\end{lstlisting}
+
+Inspect the output directory:
+
+\begin{lstlisting}[language=bash]
+find run_c5_windows -maxdepth 1 -type f -print
+\end{lstlisting}
+
+Depending on the input output-control parameters, products can include files such as \xtcode{xout\_\allowbreak{}step.\allowbreak{}log}, \xtcode{xout\_\allowbreak{}abund1.\allowbreak{}fits}, \xtcode{xout\_\allowbreak{}lines1.\allowbreak{}fits}, \xtcode{xout\_\allowbreak{}rrc1.\allowbreak{}fits}, and \xtcode{xout\_\allowbreak{}spect1.\allowbreak{}fits}.
+
+The broader example file can be run in the same way:
+
+\begin{lstlisting}[language=bash]
+./xstar-cpp.exe \
+  --input ../../../../examples/xstar_example.par \
+  --data-dir /c/xstar/data \
+  --output-dir run_example_windows
+\end{lstlisting}
+
+That example is a more substantial multi-element calculation and is not intended as the fastest smoke test.
+
+\subsubsection{8. Run without a parameter file}\label{doc-user-windows_installation_and_usage--run-without-a-parameter-file}
+
+\xtcode{xstar-\allowbreak{}cpp} also accepts \xtcode{name=\allowbreak{}value} parameters directly. For example:
+
+\begin{lstlisting}[language=bash]
+./xstar-cpp.exe \
+  --data-dir /c/xstar/data \
+  --output-dir run_direct_windows \
+  spectrum=pow spectun=0 trad=-1 \
+  temperature=100 pressure=0.03 density=1e12 \
+  column=1e20 rlrad38=1e6 rlogxi=1 cfrac=0.4 \
+  habund=1 heabund=1 cabund=1 \
+  nabund=0 oabund=0 neabund=0 mgabund=0 \
+  siabund=0 sabund=0 arabund=0 caabund=0 \
+  crabund=0 feabund=0 niabund=0 \
+  modelname=windows_test abundtbl=xdef \
+  nsteps=10 niter=99 lwrite=1 lprint=1 lstep=0 \
+  emult=0.5 taumax=5 xeemin=0.1 critf=1e-6 \
+  vturbi=100 radexp=0 npass=1 ncn2=9999
+\end{lstlisting}
+
+For reproducible science runs, keeping the parameters in a file is usually easier to audit.
+
+\subsubsection{9. Run local-process XSTAR2XSPEC}\label{doc-user-windows_installation_and_usage--run-local-process-xstar2xspec}
+
+Build the complete native target set first:
+
+\begin{lstlisting}[language=bash]
+make -j4 PLATFORM=windows
+\end{lstlisting}
+
+Then run a serial/local grid with \xtcode{xstar-\allowbreak{}xspec.\allowbreak{}exe}:
+
+\begin{lstlisting}[language=bash]
+./xstar-xspec.exe \
+  --input /c/path/to/xstinitable.par \
+  --data-dir /c/xstar/data \
+  --output-dir run_xspec_windows \
+  --processes 2
+\end{lstlisting}
+
+\xtcode{-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}2} means two independent \xtcode{xstar-\allowbreak{}cpp} \textbf{OS processes} may run at the same time. It does not create two XSTAR threads. The Windows process backend uses the qualified Win32 process layer.
+
+Windows MPI remains out of scope. Do not run \xtcode{mpirun\space{}\allowbreak{}xstar-\allowbreak{}xspec.\allowbreak{}exe}; \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} is the separate POSIX/MPI frontend and is opt-in on supported MPI platforms.
+
+\subsubsection{10. Clean and rebuild}\label{doc-user-windows_installation_and_usage--clean-and-rebuild}
+
+\begin{lstlisting}[language=bash]
+make clean PLATFORM=windows
+make -j4 PLATFORM=windows
+\end{lstlisting}
+
+A strict Windows qualification build is expected to be warning-free.
+
+\subsubsection{11. Common Windows problems}\label{doc-user-windows_installation_and_usage--common-windows-problems}
+
+\paragraph{\texorpdfstring{\xtcode{pkg-\allowbreak{}config} cannot find CFITSIO}{ cannot find CFITSIO}}\label{doc-user-windows_installation_and_usage--pkg-config-cannot-find-cfitsio}
+
+Confirm you are in the UCRT64 shell and that the UCRT64 packages are installed:
+
+\begin{lstlisting}[language=bash]
+echo "$MSYSTEM"
+pacman -Q mingw-w64-ucrt-x86_64-cfitsio
+pkg-config --modversion cfitsio
+\end{lstlisting}
+
+\paragraph{A XSTAR DLL cannot be found}\label{doc-user-windows_installation_and_usage--a-xstar-dll-cannot-be-found}
+
+For source-tree use, run the executable with the generated sibling \xtcode{libxstar\_\allowbreak{}*.\allowbreak{}dll} files still present in the C++ build directory. \xtcode{XSTAR\_\allowbreak{}PLUGIN\_\allowbreak{}PATH} may also point to that directory when explicitly testing plugin discovery.
+
+\paragraph{Atomic data cannot be found}\label{doc-user-windows_installation_and_usage--atomic-data-cannot-be-found}
+
+Use an explicit path first:
+
+\begin{lstlisting}[language=bash]
+./xstar-cpp.exe --data-dir /c/xstar/data ...
+\end{lstlisting}
+
+Then verify both required files exist in that directory.
+
+\paragraph{\texorpdfstring{Embedded Python cannot import \xtcode{ctypes}}{Embedded Python cannot import }}\label{doc-user-windows_installation_and_usage--embedded-python-cannot-import-ctypes}
+
+The accepted Windows embedder registers the initialized Python runtime DLL directory before importing the \xtcode{xstar\_\allowbreak{}tools} Python package. Use the UCRT64 Python package and keep the Python installation consistent with the compiler environment.
+
+\paragraph{Path syntax}\label{doc-user-windows_installation_and_usage--path-syntax}
+
+Inside MSYS2 commands, prefer POSIX-style paths such as \xtcode{/\allowbreak{}c/\allowbreak{}xstar/\allowbreak{}data}. The native code contains explicit Windows path-boundary handling for existing narrow CFITSIO/XSTAR C APIs, but shell commands are easier to reproduce when written in MSYS2 form.
+
+\subsubsection{12. Current qualification checks}\label{doc-user-windows_installation_and_usage--current-qualification-checks}
+
+The historical \xtcode{0.\allowbreak{}6.\allowbreak{}88.\allowbreak{}6.\allowbreak{}1.\allowbreak{}2.\allowbreak{}1} host runner established the accepted Windows portability baseline, but that closed milestone runner is no longer shipped in the lean release tree. Current source releases keep compact active gates instead:
+
+\begin{lstlisting}[language=bash]
+python tools/qualification/check_parity_freeze.py
+python tools/qualification/check_source_concordance.py
+python tools/release/check_release_candidate.py
+\end{lstlisting}
+
+Run the ordinary pytest suite in the same UCRT64 environment for platform/runtime regression coverage. The accepted policy remains: Windows native support uses MSYS2 UCRT64/MinGW-w64; Windows conda packages are unsupported; MSVC and Windows MPI are not planned. Local parallel XSTAR2XSPEC execution remains available through \xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N}.
+
+\phantomsection\label{doc-user-cli--command-line-interfaces}{}
+
+\subsection{Command-line interfaces}\label{doc-user-cli}
+
+The preferred general entry point is:
+
+\begin{lstlisting}
+xstar-tools <command>
+\end{lstlisting}
+
+The preferred native XSTAR/XSTAR2XSPEC entry points are \xtcode{xstar-\allowbreak{}cpp}, \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}initable}, \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}table}, and \xtcode{xstar-\allowbreak{}xspec}. True MPI is built explicitly as \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} and is not part of the ordinary install contract.
+
+\subsubsection{\texorpdfstring{Unified \xtcode{xstar-\allowbreak{}tools} commands}{Unified  commands}}\label{doc-user-cli--unified-xstar-tools-commands}
+
+\begin{lstlisting}
+xstar-tools run
+xstar-tools inspect
+xstar-tools data
+xstar-tools backends
+xstar-tools compare
+xstar-tools doctor
+xstar-tools version
+\end{lstlisting}
+
+\paragraph{Run one model}\label{doc-user-cli--run-one-model}
+
+\begin{lstlisting}[language=bash]
+xstar-tools run xstar.par \
+  --mode zone-cpp \
+  --data-dir /path/to/xstar/data \
+  --output-dir run1
+\end{lstlisting}
+
+\xtcode{run} accepts these options:
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.32\linewidth-0.64\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.68\linewidth-1.36\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Option & Meaning \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\xtcode{INPUT} & XSTAR \xtcode{.\allowbreak{}par}, \xtcode{run\_\allowbreak{}xstar.\allowbreak{}sh}, or \xtcode{.\allowbreak{}cmd} input \\
+\xtcode{-\allowbreak{}-\allowbreak{}mode} & \xtcode{pure-\allowbreak{}python}, \xtcode{zone-\allowbreak{}python}, \xtcode{zone-\allowbreak{}cpp}, \xtcode{zone-\allowbreak{}all}, or \xtcode{xstar-\allowbreak{}cpp} \\
+\xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir\space{}\allowbreak{}DIR} & directory containing \xtcode{atdb.\allowbreak{}fits} and \xtcode{coheat.\allowbreak{}dat} \\
+\xtcode{-\allowbreak{}-\allowbreak{}output-\allowbreak{}dir\space{}\allowbreak{}DIR} & output directory, default \xtcode{run1} \\
+\xtcode{-\allowbreak{}-\allowbreak{}threads\space{}\allowbreak{}N} & run-scoped thread count \\
+\xtcode{-\allowbreak{}-\allowbreak{}overwrite} & replace a non-empty output directory \\
+\xtcode{-\allowbreak{}-\allowbreak{}no-\allowbreak{}progress} & suppress human-readable science progress \\
+\xtcode{-\allowbreak{}-\allowbreak{}log-\allowbreak{}level\space{}\allowbreak{}LEVEL} & \xtcode{DEBUG}, \xtcode{INFO}, \xtcode{WARNING}, \xtcode{ERROR}, or \xtcode{CRITICAL} \\
+\xtcode{-\allowbreak{}-\allowbreak{}json-\allowbreak{}log\space{}\allowbreak{}FILE} & write JSONL run events/\allowbreak{}provenance \\
+\xtcode{-\allowbreak{}-\allowbreak{}summary-\allowbreak{}json\space{}\allowbreak{}FILE} & write the final \xtcode{XStarResult} as JSON \\
+\xtcode{-\allowbreak{}-\allowbreak{}cache-\allowbreak{}dir\space{}\allowbreak{}DIR} & explicit cache location \\
+\xtcode{-\allowbreak{}-\allowbreak{}no-\allowbreak{}cache} & disable cache use \\
+\xtcode{-\allowbreak{}-\allowbreak{}rebuild-\allowbreak{}cache} & rebuild cache data \\
+\xtcode{-\allowbreak{}-\allowbreak{}no-\allowbreak{}reproducible} & disable reproducible-run intent \\
+\end{longtable}
+\endgroup
+
+\paragraph{Runtime/status commands}\label{doc-user-cli--runtime-status-commands}
+
+\begin{lstlisting}[language=bash]
+xstar-tools backends
+xstar-tools doctor --require zone-cpp --data-dir /path/to/xstar/data
+xstar-tools version --json
+\end{lstlisting}
+
+\xtcode{xstar-\allowbreak{}tools\space{}\allowbreak{}data} delegates to the explicit atomic-data configurator:
+
+\begin{lstlisting}[language=bash]
+xstar-tools data --show
+xstar-tools data --set-path /path/to/atdb.fits
+\end{lstlisting}
+
+Normal model execution never downloads scientific data implicitly. \xtcode{xstar-\allowbreak{}tools\space{}\allowbreak{}data\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}destination\space{}\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{}\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}yes} is an explicit download action.
+
+\subsubsection{Installed console scripts}\label{doc-user-cli--installed-console-scripts}
+
+The distribution installs 30 console scripts. Use the primary commands above unless a specialist or compatibility interface is specifically needed.
+
+\paragraph{Primary public commands}\label{doc-user-cli--primary-public-commands}
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.32\linewidth-0.64\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.68\linewidth-1.36\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Command & Purpose \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\xtcode{xstar-\allowbreak{}tools} & unified user/\allowbreak{}developer command tree \\
+\xtcode{xstar-\allowbreak{}cpp} & one standalone native XSTAR calculation \\
+\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}initable} & plan an XSTAR2XSPEC grid \\
+\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}table} & assemble final XSPEC tables from spectra \\
+\xtcode{xstar-\allowbreak{}xspec} & complete serial/\allowbreak{}local-process XSTAR2XSPEC workflow \\
+\end{longtable}
+\endgroup
+
+\paragraph{Specialist atomic-data/output utilities}\label{doc-user-cli--specialist-atomic-data-output-utilities}
+
+These are retained direct tools for focused work: \xtcode{xstar-\allowbreak{}tools-\allowbreak{}inspect}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}hierarchy}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}lines}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}photoioniz\allowbreak{}ation}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}collisions}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}recombination}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}emissivity}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}solver}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}xstar-\allowbreak{}outputs}, and \xtcode{xstar-\allowbreak{}tools-\allowbreak{}download-\allowbreak{}data}.
+
+\paragraph{Compatibility/older convenience frontends}\label{doc-user-cli--compatibility-older-convenience-frontends}
+
+The following remain installed for compatibility with earlier xstar-tools workflows: \xtcode{xstar-\allowbreak{}tools-\allowbreak{}run-\allowbreak{}xstar}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}inspect-\allowbreak{}atdb}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}xstinitable}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}xstar2table}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}xstar2xspec}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}mpixstar}, and \xtcode{xstar-\allowbreak{}tools-\allowbreak{}plan-\allowbreak{}xstar-\allowbreak{}run}. New XSTAR2XSPEC commands should prefer the native names. \xtcode{xstar-\allowbreak{}tools-\allowbreak{}mpixstar\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}np\space{}\allowbreak{}N} is a local-process compatibility wrapper; true MPI uses \xtcode{mpirun\space{}\allowbreak{}-\allowbreak{}np\space{}\allowbreak{}N\space{}\allowbreak{}xstar-\allowbreak{}xspec-\allowbreak{}mpi}.
+
+\paragraph{Development/qualification-oriented commands}\label{doc-user-cli--development-qualification-oriented-commands}
+
+\xtcode{xstar-\allowbreak{}tools-\allowbreak{}benchmark}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}run-\allowbreak{}python}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}original-\allowbreak{}parity-\allowbreak{}gate}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}cpp-\allowbreak{}parity-\allowbreak{}gate}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}qualification}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}validate-\allowbreak{}collisions}, \xtcode{xstar-\allowbreak{}tools-\allowbreak{}export}, and \xtcode{xstar-\allowbreak{}tools-\allowbreak{}export-\allowbreak{}superwind} are retained for benchmark, qualification, validation, export, or advanced development workflows rather than as the default user front door.
+
+The unified equivalents for active development/qualification work are:
+
+\begin{lstlisting}
+xstar-tools dev ...
+xstar-tools qualify ...
+\end{lstlisting}
+
+\phantomsection\label{doc-user-atomic_data--atomic-data-setup}{}
+
+\subsection{Atomic-data setup}\label{doc-user-atomic_data}
+
+Native XSTAR execution requires \xtcode{atdb.\allowbreak{}fits} and \xtcode{coheat.\allowbreak{}dat}. Normal scientific execution never downloads these files implicitly.
+
+\subsubsection{Recommended explicit setup}\label{doc-user-atomic_data--recommended-explicit-setup}
+
+For one native model:
+
+\begin{lstlisting}[language=bash]
+xstar-cpp \
+  --input xstar.par \
+  --data-dir /path/to/xstar/data \
+  --output run1
+\end{lstlisting}
+
+For XSTAR2XSPEC:
+
+\begin{lstlisting}[language=bash]
+xstar-xspec \
+  --input xstinitable.par \
+  --data-dir /path/to/xstar/data \
+  --output-dir run_table \
+  --processes 2
+\end{lstlisting}
+
+\xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir\space{}\allowbreak{}DIR} means that native execution should use:
+
+\begin{lstlisting}
+DIR/atdb.fits
+DIR/coheat.dat
+\end{lstlisting}
+
+For \xtcode{xstar-\allowbreak{}cpp} the two files can also be selected independently:
+
+\begin{lstlisting}[language=bash]
+xstar-cpp \
+  --input xstar.par \
+  --atomic-db /path/to/atdb.fits \
+  --coheat /path/to/coheat.dat \
+  --output run1
+\end{lstlisting}
+
+\subsubsection{Native discovery when explicit paths are omitted}\label{doc-user-atomic_data--native-discovery-when-explicit-paths-are-omitted}
+
+The runtime tries candidates in order and selects the first existing regular file.
+
+\paragraph{\texorpdfstring{\xtcode{atdb.\allowbreak{}fits}}{}}\label{doc-user-atomic_data--atdb-fits}
+
+\begin{enumerate}
+\item
+  parameter-envelope \xtcode{atomic\_\allowbreak{}database}, \xtcode{atomic\_\allowbreak{}db}, or \xtcode{atdb};
+\item
+  \xtcode{atdb.\allowbreak{}fits} beside the parameter envelope;
+\item
+  \xtcode{\$XSTAR\_\allowbreak{}ATOMIC\_\allowbreak{}DB};
+\item
+  \xtcode{\$XSTAR\_\allowbreak{}ATDB\_\allowbreak{}FITS};
+\item
+  \xtcode{\$XSTAR\_\allowbreak{}DATA/\allowbreak{}atdb.\allowbreak{}fits};
+\item
+  \xtcode{\$HEADAS/\allowbreak{}refdata/\allowbreak{}atdb.\allowbreak{}fits};
+\item
+  \xtcode{\$XSTAR\_\allowbreak{}HOME/\allowbreak{}data/\allowbreak{}atdb.\allowbreak{}fits};
+\item
+  executable-relative \xtcode{.\allowbreak{}.\allowbreak{}/\allowbreak{}data/\allowbreak{}atdb.\allowbreak{}fits};
+\item
+  executable-relative \xtcode{.\allowbreak{}.\allowbreak{}/\allowbreak{}.\allowbreak{}.\allowbreak{}/\allowbreak{}data/\allowbreak{}atdb.\allowbreak{}fits};
+\item
+  \xtcode{src/\allowbreak{}xstar\_\allowbreak{}tools/\allowbreak{}xstar/\allowbreak{}data/\allowbreak{}atdb.\allowbreak{}fits};
+\item
+  \xtcode{.\allowbreak{}/\allowbreak{}atdb.\allowbreak{}fits}.
+\end{enumerate}
+
+The first item includes explicit paths generated by public \xtcode{xstar-\allowbreak{}cpp\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}atomic-\allowbreak{}db} and \xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir} handling.
+
+\paragraph{\texorpdfstring{\xtcode{coheat.\allowbreak{}dat}}{}}\label{doc-user-atomic_data--coheat-dat}
+
+\begin{enumerate}
+\item
+  parameter-envelope \xtcode{coheat\_\allowbreak{}file} or \xtcode{coheat};
+\item
+  \xtcode{coheat.\allowbreak{}dat} beside the parameter envelope;
+\item
+  \xtcode{\$XSTAR\_\allowbreak{}COHEAT};
+\item
+  \xtcode{\$XSTAR\_\allowbreak{}DATA/\allowbreak{}coheat.\allowbreak{}dat};
+\item
+  \xtcode{\$HEADAS/\allowbreak{}refdata/\allowbreak{}coheat.\allowbreak{}dat};
+\item
+  \xtcode{\$XSTAR\_\allowbreak{}HOME/\allowbreak{}data/\allowbreak{}coheat.\allowbreak{}dat};
+\item
+  executable-relative \xtcode{.\allowbreak{}.\allowbreak{}/\allowbreak{}data/\allowbreak{}coheat.\allowbreak{}dat};
+\item
+  executable-relative \xtcode{.\allowbreak{}.\allowbreak{}/\allowbreak{}.\allowbreak{}.\allowbreak{}/\allowbreak{}data/\allowbreak{}coheat.\allowbreak{}dat};
+\item
+  \xtcode{src/\allowbreak{}xstar\_\allowbreak{}tools/\allowbreak{}xstar/\allowbreak{}data/\allowbreak{}coheat.\allowbreak{}dat};
+\item
+  \xtcode{.\allowbreak{}/\allowbreak{}coheat.\allowbreak{}dat}.
+\end{enumerate}
+
+The first item includes explicit paths generated by public \xtcode{xstar-\allowbreak{}cpp\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}coheat} and \xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir} handling.
+
+\subsubsection{\texorpdfstring{HEASoft \xtcode{HEADAS/\allowbreak{}refdata}}{HEASoft }}\label{doc-user-atomic_data--heasoft-headas-refdata}
+
+The accepted native runtime supports a HEASoft installation as a fallback. For example:
+
+\begin{lstlisting}[language=bash]
+heainit
+unset XSTAR_DATA
+unset XSTAR_ATOMIC_DB
+unset XSTAR_ATDB_FITS
+unset XSTAR_COHEAT
+unset XSTAR_HOME
+
+xstar-cpp --input xstar.par --output run_headas
+\end{lstlisting}
+
+If the files exist, the runtime can select:
+
+\begin{lstlisting}
+$HEADAS/refdata/atdb.fits
+$HEADAS/refdata/coheat.dat
+\end{lstlisting}
+
+The selected paths are reported through native diagnostics/provenance and are canonicalized when possible.
+
+\subsubsection{XSTAR2XSPEC ownership}\label{doc-user-atomic_data--xstar2xspec-ownership}
+
+\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}initable} does not independently search \xtcode{XSTAR\_\allowbreak{}DATA}, \xtcode{HEADAS}, or \xtcode{XSTAR\_\allowbreak{}HOME}. If \xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir\space{}\allowbreak{}DIR} is supplied, the planner emits that explicit data directory into every \xtcode{xstar-\allowbreak{}cpp} job. If \xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir} is omitted, every child \xtcode{xstar-\allowbreak{}cpp} owns its normal runtime data discovery.
+
+For true MPI execution across multiple nodes, prefer an explicit shared path:
+
+\begin{lstlisting}[language=bash]
+mpirun -np 4 xstar-xspec-mpi \
+  --input xstinitable.par \
+  --data-dir /shared/xstar/data \
+  --output-dir /shared/run_mpi
+\end{lstlisting}
+
+This avoids depending on how a particular MPI launcher exports shell environment variables to remote nodes.
+
+\subsubsection{Python data helper}\label{doc-user-atomic_data--python-data-helper}
+
+Python-side validation remains available:
+
+\begin{lstlisting}[language=Python]
+from xstar_tools.data import XStarData
+
+data = XStarData.from_directory("/path/to/xstar/data")
+print(data.validate().as_dict())
+print(data.identity())
+\end{lstlisting}
+
+Installed wheels do not bundle the large atomic database. Configured paths and explicit downloads remain outside \xtcode{site-\allowbreak{}packages}.
+
+\phantomsection\label{doc-user-first_run--first-run}{}
+
+\subsection{First run}\label{doc-user-first_run}
+
+\subsubsection{\texorpdfstring{Native \xtcode{xstar-\allowbreak{}cpp}}{Native }}\label{doc-user-first_run--native-xstar-cpp}
+
+Commands below use the Unix executable spelling. In an MSYS2 UCRT64 Windows build, use \xtcode{xstar-\allowbreak{}cpp.\allowbreak{}exe} / \xtcode{xstar-\allowbreak{}xspec.\allowbreak{}exe}.
+
+Using an XSTAR parameter file:
+
+\begin{lstlisting}[language=bash]
+xstar-cpp \
+  --input xstar.par \
+  --data-dir /path/to/xstar/data \
+  --output run1
+\end{lstlisting}
+
+Without a parameter file:
+
+\begin{lstlisting}[language=bash]
+xstar-cpp \
+  --data-dir /path/to/xstar/data \
+  --output run_direct \
+  spectrum=pow temperature=100 density=1e8 column=1e20 rlogxi=1 \
+  cfrac=1 niter=0 ncn2=9999 modelname=direct_example
+\end{lstlisting}
+
+Values after \xtcode{-\allowbreak{}-\allowbreak{}input} override the file:
+
+\begin{lstlisting}[language=bash]
+xstar-cpp --input xstar.par --output run_override density=1e10 rlogxi=2
+\end{lstlisting}
+
+For a realistic direct single-model parameter set including abundances, pressure, convergence, and output controls, see \hyperref[doc-cpp-xstar_cpp]{{xstar-cpp}}.
+
+If \xtcode{-\allowbreak{}-\allowbreak{}data-\allowbreak{}dir} is omitted, native atomic-data discovery is used; see \hyperref[doc-user-atomic_data]{{Atomic-data setup}}.
+
+\subsubsection{Native XSTAR2XSPEC}\label{doc-user-first_run--native-xstar2xspec}
+
+Serial:
+
+\begin{lstlisting}[language=bash]
+xstar-xspec \
+  --input xstinitable.par \
+  --data-dir /path/to/xstar/data \
+  --output-dir run_serial \
+  --processes 1
+\end{lstlisting}
+
+Two simultaneous local processes:
+
+\begin{lstlisting}[language=bash]
+xstar-xspec \
+  --input xstinitable.par \
+  --data-dir /path/to/xstar/data \
+  --output-dir run_local2 \
+  --processes 2
+\end{lstlisting}
+
+\xtcode{-\allowbreak{}-\allowbreak{}processes} counts \textbf{OS processes}, not threads. Each process slot launches a distinct \xtcode{xstar-\allowbreak{}cpp}. The operating system schedules those processes on available logical CPUs; physical-core pinning is external to \xtcode{xstar-\allowbreak{}xspec}.
+
+A direct four-job 2 x 2 grid can be created without \xtcode{xstinitable.\allowbreak{}par}:
+
+\begin{lstlisting}[language=bash]
+xstar-xspec \
+  --data-dir /path/to/xstar/data \
+  --output-dir run_grid \
+  --processes 2 \
+  column=1e21 columntyp=2 columnsof=1e20 columnnst=2 columnint=1 \
+  rlogxi=2 rlogxityp=2 rlogxisof=1 rlogxinst=2 rlogxiint=0
+\end{lstlisting}
+
+For a realistic direct XSTAR2XSPEC grid with many physical and grid-control parameters, see \hyperref[doc-cpp-xstar_xspec]{{xstar-xspec}}.
+
+Restart:
+
+\begin{lstlisting}[language=bash]
+xstar-xspec --input xstinitable.par --output-dir run_local2 --processes 2 --restart
+\end{lstlisting}
+
+The visible \xtcode{xstar2xspec-\allowbreak{}work/\allowbreak{}} tree is preserved by default. Failed XSTAR products are retained for inspection and are never automatically deleted.
+
+\subsubsection{\texorpdfstring{True MPI XSTAR2XSPEC (\xtcode{0.\allowbreak{}6.\allowbreak{}86} accepted)}{True MPI XSTAR2XSPEC ( accepted)}}\label{doc-user-first_run--true-mpi-xstar2xspec-0-6-86-accepted}
+
+MPI is opt-in at build time:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp mpi
+\end{lstlisting}
+
+Run one grid over four MPI ranks:
+
+\begin{lstlisting}[language=bash]
+mpirun -np 4 src/xstar_tools/xstar/cpp/xstar-xspec-mpi \
+  --input xstinitable.par \
+  --data-dir /shared/xstar/data \
+  --output-dir /shared/run_mpi
+\end{lstlisting}
+
+There is no local \xtcode{-\allowbreak{}-\allowbreak{}processes} option in \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi}; \xtcode{mpirun/\allowbreak{}mpiexec\space{}\allowbreak{}-\allowbreak{}np\space{}\allowbreak{}N} supplies the MPI rank count. The initial implementation requires a shared filesystem for executable, atomic-data, work, and output paths.
+
+\subsubsection{Python API}\label{doc-user-first_run--python-api}
+
+The established Python interface remains available:
+
+\begin{lstlisting}[language=Python]
+from xstar_tools import XStarConfig, BackendMode, run_xstar
+
+config = XStarConfig(
+    input_file="xstar.par",
+    data_dir="/path/to/xstar/data",
+    output_dir="run_python",
+    mode=BackendMode.PURE_PYTHON,
+)
+result = run_xstar(config)
+
+if not result.success:
+    raise RuntimeError(result.status)
+\end{lstlisting}
+
+\phantomsection\label{doc-user-configuration--configuration}{}
+
+\subsection{Configuration}\label{doc-user-configuration}
+
+\xtcode{XStarConfig} is the stable configuration object for public Python execution.
+
+Supported input sources are:
+
+\begin{lstlisting}[language=Python]
+XStarConfig.from_par_file(...)
+XStarConfig.from_mapping(...)
+XStarConfig.from_fortran_run_directory(...)
+\end{lstlisting}
+
+Exactly one parameter source is allowed per configuration. Textual numerical literals read from HEASoft/IRAF-style parameter files or command-style sources are preserved as text until the qualified execution path consumes them.
+
+Important public controls include:
+
+\begin{itemize}
+\item
+  \xtcode{data\_\allowbreak{}dir} --- XSTAR data directory;
+\item
+  \xtcode{output\_\allowbreak{}dir} --- run directory;
+\item
+  \xtcode{mode} --- one of the five stable execution modes;
+\item
+  \xtcode{threads} --- run-scoped thread count;
+\item
+  \xtcode{progress} and \xtcode{log\_\allowbreak{}level};
+\item
+  \xtcode{reproducible} --- stable-run reproducibility intent;
+\item
+  \xtcode{overwrite} --- explicit output replacement;
+\item
+  cache controls for development/reference workflows.
+\end{itemize}
+
+Advanced backend overrides are accepted only for Python-controller modes. Monolithic \xtcode{zone-\allowbreak{}cpp}, \xtcode{zone-\allowbreak{}all}, and \xtcode{xstar-\allowbreak{}cpp} reject them so their public names remain exact contracts.
+
+A configuration can be exported back to a deterministic HEASoft/IRAF-style parameter file:
+
+\begin{lstlisting}[language=Python]
+config.to_par_file("canonical-xstar.par")
+\end{lstlisting}
+
+\phantomsection\label{doc-user-backends--choosing-a-backend}{}
+
+\subsection{Choosing a backend}\label{doc-user-backends}
+
+\begin{landscape}
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.14\linewidth-1.12\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2\linewidth-1.6\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.22\linewidth-1.76\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.23\linewidth-1.84\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.21\linewidth-1.68\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Mode & Python controller & C++ science & Standalone & Recommended role \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\xtcode{pure-\allowbreak{}python} & yes & no & no & source-faithful reference/\allowbreak{}debugging \\
+\xtcode{zone-\allowbreak{}python} & yes & modular kernels & no & accelerated Python \\
+\xtcode{zone-\allowbreak{}cpp} & invocation only & shared zone production & no & production shared-zone runs \\
+\xtcode{zone-\allowbreak{}all} & invocation only & shared all-zone production & no & production shared-all runs \\
+\xtcode{xstar-\allowbreak{}cpp} & no for direct run & native production & yes & Python-free native execution \\
+\end{longtable}
+\endgroup
+\end{landscape}
+
+Use:
+
+\begin{lstlisting}[language=bash]
+xstar-tools backends
+\end{lstlisting}
+
+to see host availability and native identities.
+
+The old internal backend flags remain advanced compatibility aliases for the current deprecation period. New scripts should use the stable mode names.
+
+A public mode name is intentionally stronger than a convenience alias: \xtcode{zone-\allowbreak{}cpp}, \xtcode{zone-\allowbreak{}all}, and \xtcode{xstar-\allowbreak{}cpp} cannot be mixed with modular backend overrides.
+
+\subsubsection{Native platform scope}\label{doc-user-backends--native-platform-scope}
+
+The native non-MPI path is qualified on Linux GCC x86\_64, macOS Apple Clang arm64/x86\_64, and Windows MSYS2 UCRT64/AMD64. \xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N} is the accepted local parallel table path on all of those hosts. True MPI is an explicit Linux/HPC-oriented build and Windows MPI is not planned; Windows native parallel execution uses the accepted non-MPI local-process path.
+
+\phantomsection\label{doc-user-outputs--output-products}{}
+
+\subsection{Output products}\label{doc-user-outputs}
+
+For physical meanings, units and interpretation of native FITS products, see Section~\ref{interpreting-native-xstar-results}.
+
+\xtcode{XStarProducts} provides typed paths for the principal products:
+
+\begingroup\small
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.32\linewidth-0.64\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.68\linewidth-1.36\tabcolsep\relax}@{}}
+\toprule\noalign{}
+Accessor & File \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\xtcode{abundances} & \xtcode{xout\_\allowbreak{}abund1.\allowbreak{}fits} \\
+\xtcode{lines} & \xtcode{xout\_\allowbreak{}lines1.\allowbreak{}fits} \\
+\xtcode{rrc} & \xtcode{xout\_\allowbreak{}rrc1.\allowbreak{}fits} \\
+\xtcode{continuum} & \xtcode{xout\_\allowbreak{}cont1.\allowbreak{}fits} \\
+\xtcode{spectrum} & \xtcode{xout\_\allowbreak{}spect1.\allowbreak{}fits} \\
+\xtcode{detail} & \xtcode{xo01\_\allowbreak{}detail.\allowbreak{}fits} \\
+\xtcode{detail\_\allowbreak{}lines} & \xtcode{xo01\_\allowbreak{}detal2.\allowbreak{}fits} \\
+\xtcode{detail\_\allowbreak{}rates} & \xtcode{xo01\_\allowbreak{}detal3.\allowbreak{}fits} \\
+\xtcode{detail\_\allowbreak{}continuum} & \xtcode{xo01\_\allowbreak{}detal4.\allowbreak{}fits} \\
+\xtcode{step\_\allowbreak{}log} & \xtcode{xout\_\allowbreak{}step.\allowbreak{}log} \\
+\end{longtable}
+\endgroup
+
+Example:
+
+\begin{lstlisting}[language=Python]
+result = run_xstar(config)
+print(result.products.lines)
+print(result.products.produced_fits)
+print(result.step_log)
+\end{lstlisting}
+
+\xtcode{XStarResult} also reports status, return code, runtime, timings, diagnostics, warnings, and provenance.
+
+\subsubsection{XSTAR2XSPEC products}\label{doc-user-outputs--xstar2xspec-products}
+
+A successful native \xtcode{xstar-\allowbreak{}xspec} or \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} run publishes:
+
+\begin{lstlisting}
+xout_ain.fits
+xout_aout.fits
+xout_mtable.fits
+xout_etable.fits
+xout_step.log
+xstinitable.lis
+xstinitable.fits
+\end{lstlisting}
+
+Per-job products remain under \xtcode{xstar2xspec-\allowbreak{}work/\allowbreak{}jobs/\allowbreak{}NNNNNN/\allowbreak{}} by default. Each successfully completed job includes \xtcode{xstar-\allowbreak{}cpp.\allowbreak{}success}; failed/partial products are deliberately retained without that success marker.
+
+Local-process orchestration writes \xtcode{xstar2xspec.\allowbreak{}log} and \xtcode{xstar2xspec\_\allowbreak{}scheduler.\allowbreak{}log}. True MPI writes \xtcode{xstar2xspec-\allowbreak{}mpi.\allowbreak{}log}, \xtcode{xstar2xspec-\allowbreak{}mpi-\allowbreak{}scheduler.\allowbreak{}log}, and one \xtcode{xstar2xspec-\allowbreak{}mpi-\allowbreak{}rank-\allowbreak{}NNNNNN.\allowbreak{}log} per rank.
+
+\phantomsection\label{doc-user-reproducibility--reproducibility-and-provenance}{}
+
+\subsection{Reproducibility and provenance}\label{doc-user-reproducibility}
+
+The distribution version and scientific revision are intentionally independent. A productization-only release can change documentation or interfaces without changing accepted science.
+
+Record both when publishing or comparing a run:
+
+\begin{lstlisting}[language=bash]
+xstar-tools version
+\end{lstlisting}
+
+Stable provenance can include:
+
+\begin{itemize}
+\item
+  requested and actual execution mode;
+\item
+  package version and science revision;
+\item
+  C API and production-zone ABI;
+\item
+  C++ library/executable identity;
+\item
+  CPU feature/dispatch information;
+\item
+  fallback events;
+\item
+  atomic database, \xtcode{coheat.\allowbreak{}dat}, and package-constant paths/hashes.
+\end{itemize}
+
+CLI execution can persist the stable result object and event stream:
+
+\begin{lstlisting}[language=bash]
+xstar-tools run xstar.par \
+  --mode zone-python \
+  --data-dir /path/to/xstar/data \
+  --output-dir run1 \
+  --summary-json run1-summary.json \
+  --json-log run1-events.jsonl
+\end{lstlisting}
+
+Run-scoped thread/reproducibility environment settings are restored after each stable Python API run.
+
+\phantomsection\label{doc-user-performance--performance-expectations}{}
+
+\subsection{Performance expectations}\label{doc-user-performance}
+
+Performance depends strongly on element, ionization regime, density, spectrum, host CPU, compiler, and which scientific paths are active. The project therefore avoids promising one universal speedup.
+
+General guidance:
+
+\begin{itemize}
+\item
+  \xtcode{pure-\allowbreak{}python} prioritizes source-faithful transparency and is normally the slowest public mode;
+\item
+  \xtcode{zone-\allowbreak{}python} keeps Python orchestration but uses qualified modular C++ kernels;
+\item
+  \xtcode{zone-\allowbreak{}cpp} and \xtcode{zone-\allowbreak{}all} use the shared native production implementation;
+\item
+  direct \xtcode{xstar-\allowbreak{}cpp} removes the Python runtime from normal standalone execution.
+\end{itemize}
+
+For reproducible performance work, record the mode, compiler/native build, CPU features, thread count, science revision, atomic-data hashes, and input model. Scientific acceptance and performance are separate gates.
+
+Historical optimization measurements remain available through version-control history and release tags; they are development evidence, not performance guarantees for arbitrary systems.
+
+\subsubsection{XSTAR2XSPEC concurrency}\label{doc-user-performance--xstar2xspec-concurrency}
+
+\xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N} is process parallelism, not thread parallelism. N independent \xtcode{xstar-\allowbreak{}cpp} processes may be runnable at the same time, which can consume approximately N times the per-model memory in the worst case. The OS chooses logical CPUs unless the user or batch system applies affinity.
+
+\xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} uses one XSTAR child per MPI rank. \xtcode{mpirun\space{}\allowbreak{}-\allowbreak{}np\space{}\allowbreak{}N} therefore permits up to N concurrent XSTAR calculations. On clusters, choose rank count from both CPU and memory limits; do not infer a safe rank count from CPU count alone.
+
+\phantomsection\label{doc-user-troubleshooting--troubleshooting}{}
+
+\subsection{Troubleshooting}\label{doc-user-troubleshooting}
+
+\subsubsection{Data validation fails}\label{doc-user-troubleshooting--data-validation-fails}
+
+Confirm the selected directory contains readable \xtcode{atdb.\allowbreak{}fits} and \xtcode{coheat.\allowbreak{}dat}:
+
+\begin{lstlisting}[language=bash]
+xstar-tools doctor --data-dir /path/to/xstar/data
+\end{lstlisting}
+
+\subsubsection{A C++ mode is unavailable}\label{doc-user-troubleshooting--a-c-mode-is-unavailable}
+
+Inspect the installed native-build metadata and capabilities:
+
+\begin{lstlisting}[language=bash]
+xstar-tools backends
+xstar-tools doctor --require zone-cpp
+\end{lstlisting}
+
+For a source checkout, build with \xtcode{make\space{}\allowbreak{}-\allowbreak{}C\space{}\allowbreak{}src/\allowbreak{}xstar\_\allowbreak{}tools/\allowbreak{}xstar/\allowbreak{}cpp\space{}\allowbreak{}-\allowbreak{}j2}. For a Linux source/wheel installation that must contain native support, reinstall with \xtcode{XSTAR\_\allowbreak{}TOOLS\_\allowbreak{}NATIVE=\allowbreak{}required}. Python-only installations intentionally expose only \xtcode{pure-\allowbreak{}python}.
+
+\subsubsection{Output directory already exists}\label{doc-user-troubleshooting--output-directory-already-exists}
+
+Stable runs reject non-empty output directories by default. Choose a new directory or explicitly request replacement with Python \xtcode{overwrite=\allowbreak{}True} / CLI \xtcode{-\allowbreak{}-\allowbreak{}overwrite}.
+
+\subsubsection{Package version and science revision differ}\label{doc-user-troubleshooting--package-version-and-science-revision-differ}
+
+That is expected during productization. Use \xtcode{xstar-\allowbreak{}tools\space{}\allowbreak{}version}; do not infer the scientific baseline from the distribution version.
+
+\subsubsection{A comparison reports inventory differences}\label{doc-user-troubleshooting--a-comparison-reports-inventory-differences}
+
+The qualification framework intentionally separates material numerical science from identity/order/inventory diagnostics. Known accepted structural exceptions are encoded in the parity-freeze metadata rather than hidden by broad tolerances.
+
+\subsubsection{Need development diagnostics}\label{doc-user-troubleshooting--need-development-diagnostics}
+
+Use \xtcode{xstar-\allowbreak{}tools\space{}\allowbreak{}dev\space{}\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{}} or \xtcode{xstar-\allowbreak{}tools\space{}\allowbreak{}qualify\space{}\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{}}. Normal user workflows should not depend on qualification marker strings.
+
+\subsubsection{\texorpdfstring{\xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}2} does not create MPI ranks}{ does not create MPI ranks}}\label{doc-user-troubleshooting--xstar-xspec-processes-2-does-not-create-mpi-ranks}
+
+That option creates two independent local \xtcode{xstar-\allowbreak{}cpp} child \textbf{processes}. It is not a thread count and it does not call \xtcode{mpirun}. Use \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} for true MPI.
+
+\subsubsection{\texorpdfstring{\xtcode{make\space{}\allowbreak{}mpi} says \xtcode{mpic++} is missing}{ says  is missing}}\label{doc-user-troubleshooting--make-mpi-says-mpic-is-missing}
+
+MPI is optional and is intentionally excluded from the default build. Install/load an MPI implementation that provides a C++ wrapper, or point the build at the correct wrapper:
+
+\begin{lstlisting}[language=bash]
+make -C src/xstar_tools/xstar/cpp mpi MPICXX=/path/to/mpic++
+\end{lstlisting}
+
+\subsubsection{MPI ranks cannot see the plan, data, or job directories}\label{doc-user-troubleshooting--mpi-ranks-cannot-see-the-plan-data-or-job-directories}
+
+The first \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} implementation requires a shared filesystem. Use paths visible from every node and prefer an explicit shared atomic-data directory:
+
+\begin{lstlisting}[language=bash]
+mpirun -np 4 xstar-xspec-mpi \
+  --input /shared/model/xstinitable.par \
+  --data-dir /shared/xstar/data \
+  --output-dir /shared/results/run1
+\end{lstlisting}

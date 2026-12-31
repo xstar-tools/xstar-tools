@@ -1,6 +1,6 @@
 # Building the documentation
 
-The documentation source under `docs/` supports HTML, LaTeX source, and PDF output through Sphinx. The build entry point is `docs/sphinx/Makefile` on POSIX systems and `docs/sphinx/make.bat` on Windows.
+The online documentation is built with Sphinx. The downloadable PDF is a separate, checked-in LaTeX manual under `docs/latex/`. The existing Sphinx LaTeX and PDF targets remain available for optional legacy builds.
 
 ## Install the Sphinx dependencies
 
@@ -22,7 +22,30 @@ python:
 
 The current hosted documentation toolchain is Sphinx 8.2.3, MyST Parser 5.1.0, and `sphinx-rtd-theme` 3.1.0 on Python 3.13.
 
-## External tools for LaTeX/PDF
+## Standalone PDF (preferred print manual)
+
+The Read the Docs PDF job runs the independent print build, without generating LaTeX from Sphinx. The checked-in source is `docs/latex/user_guide.tex` with chapters in `docs/latex/chapters/` and EPS graphics in `docs/latex/figures/`.
+
+On Debian/Ubuntu install the TeX and Ghostscript tools:
+
+```bash
+sudo apt-get install texlive-latex-base texlive-latex-recommended \
+  texlive-latex-extra texlive-fonts-recommended lmodern ghostscript
+```
+
+From the repository root:
+
+```bash
+bash docs/build_print_pdf.sh
+# Optional custom output path
+bash docs/build_print_pdf.sh /tmp/xstar-tools.pdf
+```
+
+Or run `make printpdf` from `docs/sphinx/`. The default local PDF is `docs/_build/print/xstar-tools.pdf`. The script uses three LaTeX passes, then dvips and ps2pdf; it requires neither Sphinx nor ImageMagick and does not modify the HTML build. For Windows, the standalone script can be run using Bash (for example, MSYS2 or WSL) with TeX and Ghostscript on PATH.
+
+Keep the independent LaTeX manual synchronized with significant documentation updates. The detailed Python API reference is generated from docstrings by Sphinx autodoc/autosummary and is not copied into the print manual. When architecture diagrams change, export the corresponding SVG to EPS and update the checked-in EPS figure.
+
+## External tools for optional Sphinx LaTeX/PDF
 
 The HTML builder needs only the Python/Sphinx documentation environment. The LaTeX builder additionally needs ImageMagick for SVG-to-EPS3 conversion. The PDF target uses the classic DVI/PostScript pipeline and therefore requires `latex`, `dvips`, and `ps2pdf`.
 

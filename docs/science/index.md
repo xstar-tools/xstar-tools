@@ -7,6 +7,7 @@ The science documentation explains the algorithms and source correspondence with
 
 algorithm_overview
 rate_data_semantics
+physical_model
 xstar_references
 source_correspondence
 ```

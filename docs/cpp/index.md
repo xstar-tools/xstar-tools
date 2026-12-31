@@ -7,6 +7,8 @@ The non-MPI native CLI is qualified on Linux GCC, macOS Apple Clang (arm64 and x
 
 build
 xstar_cpp
+xstar_parameters
+xstar_products
 xstar_xspec_initable
 xstar_xspec_table
 xstar_xspec
