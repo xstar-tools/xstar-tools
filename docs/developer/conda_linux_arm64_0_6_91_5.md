@@ -62,4 +62,4 @@ python -B tools/packaging/prepare_conda_linux_aarch64.py \
 
 ## Scientific and packaging boundary
 
-This is a **distribution-platform closure**, not a new full-model science result. `atdb.fits` remains external, CFITSIO is supplied by conda-forge, the normal package excludes MPI, and Windows conda packaging remains unsupported. The accepted scientific revision is **0.6.90.5.5**, with C API ABI **60487** and production-zone ABI **6048110**. No scientific source files or numerical acceptance criteria changed.
+This is a **distribution-platform closure**, not a new full-model science result. `atdb.fits` remains external, CFITSIO is supplied by conda-forge, the normal package excludes MPI, and Windows conda packaging was outside this ARM64 milestone (subsequently enabled in feedstock PR #12; see {doc}`conda_packaging`). The accepted scientific revision is **0.6.90.5.5**, with C API ABI **60487** and production-zone ABI **6048110**. No scientific source files or numerical acceptance criteria changed.

@@ -41,9 +41,24 @@ history remains available through the Git commit and tag history.
 - Added native `ubuntu-24.04-arm` source-build and installation qualification,
   using an exact local source distribution and conda-forge-provided CFITSIO.
 - Preserved existing `linux-64`, `osx-arm64`, and `osx-64` conda packages.
-  Windows conda support remains explicitly excluded.
+  At this stage Windows conda builds were excluded; see the subsequent Windows
+  enablement below.
 - Preserved the accepted source science revision, floating-point policy,
   numerical tolerances, native ABI values, and the external atomic-data model.
+
+### Windows x86-64 conda-forge enablement (feedstock PR #12)
+
+- Enabled `win-64` in the independent conda-forge feedstock. Windows CI passed
+  and [PR #12](https://github.com/conda-forge/xstar-tools-feedstock/pull/12) was merged, extending the build matrix to five platforms.
+- Built the existing non-MPI native runtime using the MinGW compiler stack and
+  conda-forge CFITSIO. The feedstock Windows build provides the host include
+  path explicitly and retains the pkg-config compiler/linker flags.
+- Windows binary users do not need a separate MinGW or MSYS2 installation.
+  The atomic database remains external; MSVC and Windows MPI remain outside
+  the supported build contract.
+- This is a feedstock packaging and documentation change only. The published
+  package version and build number must be checked independently in the channel.
+  No scientific source, numerical acceptance criteria, or native ABI changed.
 
 ## 0.6.91.1–0.6.91.4 — Linux ARM64 build, scientific testing, and PyPI packaging (2026-10-08)
 
@@ -153,7 +168,8 @@ history remains available through the Git commit and tag history.
   command-line programs, loader/ABI surfaces, and a pinned offline
   bremsstrahlung calculation (`0.6.90.2`).
 - Clarified that native Windows support uses **PyPI/MSYS2 UCRT64/MinGW-w64**;
-  Windows conda, MSVC, and Windows MPI are not supported or planned.
+  Windows conda was excluded in this initial campaign (superseded by feedstock
+  PR #12); MSVC and Windows MPI remain outside the supported contract.
 - Consolidated obsolete development reports and one-off qualification scripts,
   retaining the compact active parity-freeze/source-hash policy (`0.6.90.3`).
 - Improved Python/native API documentation, the CLI reference, Sphinx HTML,

@@ -72,6 +72,8 @@ recorded. **Optional 0.6.91.2 full-model ARM64 comparison remains
 is not required by the uniform platform-level qualification contract; no
 package build may promote that **unexecuted full-model** status to `ACCEPT`.
 
-Conda-forge support remains Linux x86_64 and macOS arm64/x86_64 only.
-Windows conda, Windows MSVC and Windows MPI are not supported. ARM32/piwheels
-is outside the scope of this ARM64 release campaign.
+At the time of this wheel-qualification milestone, Conda support covered Linux
+x86_64 and macOS arm64/x86_64. Linux ARM64 and Windows x86-64 were subsequently
+enabled in the feedstock (see {doc}`conda_packaging`). MSVC and Windows MPI
+remain outside the supported contract. ARM32/piwheels is outside the scope of
+this ARM64 release campaign.

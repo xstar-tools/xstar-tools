@@ -14,6 +14,8 @@
 
 ## Status
 
+Linux (x86-64 and ARM64) is the primary platform for scientific modeling, development, and HPC. macOS and Windows are additional supported platforms.
+
 **Native build and packaging:** accepted on Linux x86-64 and ARM64, macOS (Apple Silicon and Intel), and Windows (MSYS2 UCRT64). The five-host CPython 3.13 release-candidate qualification passed. The scientific implementation remains frozen; platform regression tests pass, while a full Linux ARM64 model comparison requiring external atomic data has not been run.
 
 | Platform | Native / PyPI qualification | Conda-forge |
@@ -22,21 +24,35 @@
 | Linux ARM64 (`aarch64`) | Accepted | Available (`linux-aarch64`) |
 | macOS Apple Silicon | Accepted | Available (`osx-arm64`) |
 | macOS Intel | Accepted | Available (`osx-64`) |
-| Windows x86-64 (MinGW UCRT64) | Accepted | Not supported |
+| Windows x86-64 | Accepted | Available (`win-64`) |
 
-**Conda-forge Linux ARM64 is accepted and publicly available.** The channel lists `xstar-tools 0.6.90.5.8` for `linux-aarch64` with Python 3.11–3.15. Conda package versions can differ from the current source/PyPI release; `atdb.fits` remains external.
+Conda-forge build support covers all five platforms. Linux ARM64 is published; Windows CI passed and [feedstock PR #12](https://github.com/conda-forge/xstar-tools-feedstock/pull/12) was merged. Check the [package files](https://anaconda.org/conda-forge/xstar-tools/files) for published builds; package versions may differ from the source release.
 
 See the [installation guide](docs/user/installation.md), [cross-platform status](docs/developer/cross_platform_portability_status.md), [conda packaging details](docs/developer/conda_packaging.md), and [changelog](CHANGELOG.md) for qualification evidence and release history.
 
-## Install with conda-forge
+## Installation
 
-Conda-forge packages are available for Linux x86-64, Linux ARM64, and macOS (Intel and Apple Silicon). Windows conda packages are not supported; Windows users should use the PyPI/MSYS2 UCRT64/MinGW-w64 path. Install with:
+### Conda-forge
+
+Install in an activated Conda environment:
 
 ```bash
 conda install -c conda-forge xstar-tools
 ```
 
-Then verify the native runtime:
+### PyPI
+
+Python **3.9 or newer** is supported. Install a published binary wheel:
+
+```bash
+python -m pip install --only-binary=:all: xstar-tools
+```
+
+Windows binary users do not need to install MinGW or MSYS2 separately.
+Conda supplies CFITSIO and compiler-runtime dependencies; repaired PyPI
+wheels include their required native dependencies.
+
+### Verify the installed runtime
 
 ```bash
 xstar-cpp --version
@@ -44,44 +60,16 @@ xstar-xspec --version
 xstar-tools doctor --require zone-cpp --json
 ```
 
-For Linux ARM64, the published `linux-aarch64` package was verified at version `0.6.90.5.8`. Check the [conda-forge package files](https://anaconda.org/conda-forge/xstar-tools/files) for the current version on each platform.
-
-## Install from PyPI
-
-Python **3.9 or newer** is supported. For a normal installation, use:
-
-```bash
-pip install xstar-tools
-```
-
-Equivalent explicit-Python form:
-
-```bash
-python -m pip install xstar-tools
-```
-
-Verify the installed native tools with:
-
-```bash
-xstar-cpp --version
-xstar-xspec --version
-xstar-tools doctor --require zone-cpp --json
-```
-
-The release wheels include the native XSTAR runtime and its repaired platform dependencies. `atdb.fits` remains external by design, so runs should provide the [XSTAR atomic-data](https://heasarc.gsfc.nasa.gov/FTP/software/lheasoft/lheasoft6.36/heasoft-6.36/ftools/xstar/data/) path explicitly, for example with `--data-dir /path/to/xstar/data`, or through the documented discovery environment.
+The [XSTAR atomic database](https://heasarc.gsfc.nasa.gov/FTP/software/lheasoft/lheasoft6.36/heasoft-6.36/ftools/xstar/data/)
+(`atdb.fits`) remains external by design. Supply the atomic-data path explicitly
+with `--data-dir /path/to/xstar/data` or through the documented discovery environment.
 
 ## Quick start
 
-A normal source build does not require MPI:
+After installing a binary package, run one XSTAR calculation (Linux shell example):
 
 ```bash
-make -C src/xstar_tools/xstar/cpp -j4
-```
-
-Run one XSTAR calculation:
-
-```bash
-src/xstar_tools/xstar/cpp/xstar-cpp \
+xstar-cpp \
   --input xstar.par \
   --data-dir /path/to/xstar/data \
   --output-dir run_xstar
@@ -90,7 +78,7 @@ src/xstar_tools/xstar/cpp/xstar-cpp \
 Run a local two-process XSTAR2XSPEC grid:
 
 ```bash
-src/xstar_tools/xstar/cpp/xstar-xspec \
+xstar-xspec \
   --input xstinitable.par \
   --data-dir /path/to/xstar/data \
   --output-dir run_xspec \
@@ -147,7 +135,7 @@ python -m twine upload release-dist/*
 
 Do not upload the local `py3-none-any` control wheel; it is only a packaging qualification artifact.
 
-## Native build by platform
+## Native source builds (Linux-first)
 
 ### Linux
 
@@ -173,28 +161,7 @@ make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=macos
 
 The qualified Darwin build uses `.dylib` libraries, `@rpath` install names, and `@loader_path` sibling-library lookup.
 
-### Windows
-
-Use an MSYS2 UCRT64 terminal, not the plain MSYS shell. A normal source build can use the packaged MSYS2 CFITSIO development package:
-
-```bash
-pacman -S --needed \
-  make \
-  mingw-w64-ucrt-x86_64-gcc \
-  mingw-w64-ucrt-x86_64-binutils \
-  mingw-w64-ucrt-x86_64-cfitsio \
-  mingw-w64-ucrt-x86_64-pkgconf \
-  mingw-w64-ucrt-x86_64-python \
-  mingw-w64-ucrt-x86_64-python-pytest
-```
-
-Then build:
-
-```bash
-make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=windows
-```
-
-Windows produces `.dll`, `.dll.a`, and `.exe` artifacts. The source-runtime backend uses native Win32 process creation. See `docs/user/windows_installation_and_usage.md` for the complete setup and troubleshooting guide.
+For Windows source builds, see the [developer guide](docs/developer/windows_source_compilation.md).
 
 ### Inspect the resolved build contract
 
@@ -427,7 +394,7 @@ Start with:
 
 - `docs/user/index.md` — installation and normal use;
 - `docs/user/atomic_data.md` — atomic-data discovery and precedence;
-- `docs/user/windows_installation_and_usage.md` — Windows/MSYS2 UCRT64 source-build guide;
+- `docs/developer/windows_source_compilation.md` — Windows source compilation (developer reference);
 - `src/xstar_tools/xstar/cpp/README.md` — native C++ programs and detailed examples;
 - `docs/cpp/index.md` — native C++/CLI reference;
 - `docs/developer/packaging.md` — packaging architecture and release-wheel policy;

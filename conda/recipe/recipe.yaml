@@ -2,8 +2,8 @@ schema_version: 1
 
 context:
   name: xstar-tools
-  version: "0.6.89.5"
-  sha256: "961b66b0ce0b3bc966a6322a3bef05e65879e1f09d50e8d4b9527030ad7a91b2"
+  version: "0.6.91.4"
+  sha256: "92ac6c85bf7d97969d738bbc6fb1450896c4588028d0f21cea2b0de7fcc3ed42"
 
 package:
   name: ${{ name }}
@@ -14,15 +14,26 @@ source:
   sha256: ${{ sha256 }}
 
 build:
-  number: 1
-  skip: win
-  script: build.sh
+  number: 3
+  python:
+    entry_points:
+      - xstar-tools = xstar_tools.cli.main:main
+      - xstar-cpp = xstar_tools.cli.xstar_cpp:main
+      - xstar-xspec = xstar_tools.cli.native_exec:main_xstar_xspec
+      - xstar-xspec-initable = xstar_tools.cli.native_exec:main_xstar_xspec_initable
+      - xstar-xspec-table = xstar_tools.cli.native_exec:main_xstar_xspec_table
+
 requirements:
   build:
-    - ${{ compiler('cxx') }}
-    - ${{ stdlib('c') }}
+    - if: win
+      then:
+        - ${{ compiler('m2w64_cxx') }}
+        - ${{ stdlib('m2w64_c') }}
+      else:
+        - ${{ compiler('cxx') }}
+        - ${{ stdlib('c') }}
     - make
-    - pkg-config
+    - pkgconf
   host:
     - python
     - pip
@@ -39,6 +50,7 @@ requirements:
       else:
         - numpy >=1.24
         - astropy-base >=7.2
+
 tests:
   - python:
       imports:
@@ -50,18 +62,20 @@ tests:
       - xstar-cpp --abi
       - xstar-xspec --version
       - xstar-tools doctor --require zone-cpp --json
+
 about:
   homepage: https://github.com/xstar-tools/xstar-tools
   repository: https://github.com/xstar-tools/xstar-tools
   documentation: https://github.com/xstar-tools/xstar-tools/tree/main/docs
   license: GPL-3.0-only
   license_file: LICENSE
-  summary: Python/C++ tools for XSTAR atomic data and high-performance runtimes
+  summary: Tools for X-ray Photoionization Modeling and Spectral Analysis Using XSTAR Atomic Data
   description: |
     xstar-tools provides Python/C++ tools for XSTAR atomic data, and the native
     XSTAR runtime. The canonical scientific oracle remains FORTRAN XSTAR 2.59g.
     The atomic database `atdb.fits` is not bundled with the package; it remains
     external and is discovered through the documented data-path contract.
+
 extra:
   recipe-maintainers:
     - danehkar

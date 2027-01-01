@@ -1,68 +1,76 @@
 # Installation
 
-`pyproject.toml` is the authoritative Python package metadata/build configuration. The small `setup.py` file exists only to register the native setuptools build hook.
+Linux (x86-64 and ARM64) is the primary platform for scientific modeling,
+development, and high-performance computing (HPC). macOS and Windows are
+also supported for ordinary non-MPI use. Install a binary package unless
+you need to build or modify the native source.
 
-The established release-wheel policy targets CPython 3.9–3.14 on Linux x86_64 (`manylinux_2_28_x86_64`), macOS arm64/x86_64 (`macosx_11_0_*`), and Windows AMD64 (`win_amd64`). Linux aarch64 (`manylinux_2_28_aarch64`) was additionally qualified for CPython 3.11/3.13 in 0.6.91.3 and as part of the **five-host CPython 3.13 cross-platform closure (0.6.91.4, ACCEPT)**. The full Linux ARM64 CPython 3.9–3.14 release matrix has not yet been independently confirmed. `0.6.89.5 — PYPI_CROSS_PLATFORM_RELEASE_CLOSURE` is the historical first cross-platform PyPI release baseline. The frozen science revision and public ABIs are unchanged. Qualification of candidate wheels does not establish their publication or availability from PyPI.
+## Conda-forge
 
-The PyPI Linux, macOS, and Windows binary profiles omit the optional standalone Python-embedding plugin so distributable wheels do not acquire a Python-runtime library dependency. The default source/native installation profile remains full. Python-driven `zone-cpp`, the public C API, `xstar-cpp`, and XSTAR2XSPEC executables remain present. MPI remains opt-in and `atdb.fits` remains external. Package metadata uses the SPDX expression `GPL-3.0-only` and ships the GNU GPL Version 3 `LICENSE` file. Native macOS and Windows release wheels are built/tested on GitHub-hosted runners; local access to those operating systems is not required.
-
-## Python package installation
-
-For a released package:
-
-```bash
-python -m pip install xstar-tools
-```
-
-For a source archive or checkout:
-
-```bash
-python -m pip install .
-```
-
-A Python-only installation is explicit:
-
-```bash
-XSTAR_TOOLS_NATIVE=off python -m pip install .
-```
-
-To require native compilation instead of allowing fallback:
-
-```bash
-XSTAR_TOOLS_NATIVE=required python -m pip install .
-```
-
-The native packaging hook stages `xstar-cpp`, `xstar-xspec-initable`, `xstar-xspec-table`, and `xstar-xspec` plus their platform-native shared libraries. It does not stage `xstar-xspec-mpi`, and it does not bundle `atdb.fits`.
-
-`XSTAR_TOOLS_NATIVE_JOBS=N` controls Make parallelism used by the Python build hook.
-
-The wheel/packaging policy is separate from the direct native source-build qualification described below; do not infer source-build support from an older wheel-policy milestone.
-
-## Conda packaging
-
-`0.6.90.1 — CONDA_NATIVE_HOST_QUALIFICATION` qualifies the refreshed conda-forge v1 recipe natively on Linux x86_64, macOS arm64, and macOS Intel x86_64. CFITSIO is resolved from the conda environment rather than vendored. MPI, the standalone Python-embedding plugin, and `atdb.fits` are not part of the ordinary conda package. Windows conda packages are not supported. Windows native support remains on the accepted PyPI/MSYS2 UCRT64/MinGW-w64 path; MSVC and Windows MPI are not planned.
-
-The public conda-forge package is available now. Install with:
+Install in an activated Conda environment:
 
 ```bash
 conda install -c conda-forge xstar-tools
 ```
 
-Conda-forge publishes packages for `linux-64`, `linux-aarch64`, `osx-arm64`, and `osx-64`. Linux ARM64 (`linux-aarch64`) enablement was accepted in 0.6.91.5; a public-channel `conda search` confirmed version `0.6.90.5.8` for Python 3.11–3.15. This is a distribution-platform acceptance, distinct from the version of the current source tree and from full scientific model validation. Check the conda-forge channel for the latest build on each platform. See {doc}`../developer/conda_linux_arm64_0_6_91_5`.
+The supported build platforms are:
+
+| Operating system | Architecture | Native/PyPI qualification | Conda-forge target |
+|---|---|---|---|
+| Linux | x86-64 | Accepted | `linux-64` |
+| Linux | ARM64 | Accepted | `linux-aarch64` |
+| macOS | Intel | Accepted | `osx-64` |
+| macOS | Apple Silicon | Accepted | `osx-arm64` |
+| Windows | x86-64 | Accepted | `win-64` (CI accepted) |
+
+Windows binary users do not need to install MinGW or MSYS2 separately.
+Conda resolves CFITSIO and compiler-runtime dependencies. Check the
+[conda-forge package files](https://anaconda.org/conda-forge/xstar-tools/files)
+for published builds; the Windows CI matrix passed and feedstock PR #12
+was merged. Platform qualification and publication are separate.
+See {doc}`../developer/conda_packaging` for details.
+
+## PyPI
+
+Python 3.9 or newer is required. Install a published binary wheel with:
+
+```bash
+python -m pip install --only-binary=:all: xstar-tools
+```
+
+Ordinary release wheels include the native non-MPI runtime and repaired
+dependencies; a separate compiler is not needed. The full release-wheel
+matrix targets CPython 3.9–3.14; the five-platform installed-runtime closure
+(0.6.91.4) qualified CPython 3.13, and Linux ARM64 was also qualified for
+CPython 3.11. Check PyPI for published wheels matching your interpreter
+and architecture. See {doc}`../developer/packaging` for the release policy.
+
+Both binary distributions retain `zone-cpp`, the public C API,
+`xstar-cpp` and XSTAR2XSPEC executables. They omit the optional standalone
+Python-embedding plugin and MPI. The atomic database remains external.
+
+## Verify the installation
+
+From the activated environment (equally applicable to Linux, macOS and Windows):
+
+```bash
+xstar-tools version
+xstar-tools backends
+xstar-cpp --version
+xstar-cpp --abi
+xstar-xspec --version
+xstar-tools doctor --require zone-cpp --json
+```
 
 ## Native source builds
 
-The current accepted non-MPI source and wheel qualification covers five native architectures (with CPython 3.13 in the five-host wheel closure):
-
-| Platform | Toolchain | Status |
-|---|---|---|
-| Linux x86_64 | GCC / GNU Make | ACCEPT |
-| Linux aarch64 (ARM64) | GCC / GNU Make | ACCEPT: 0.6.91.1 build; 0.6.91.3/0.6.91.4 packaging/runtime |
-| macOS arm64 | Apple Clang / GNU Make | ACCEPT |
-| macOS x86_64 | Apple Clang / GNU Make | ACCEPT |
-| Windows x86_64 | MSYS2 UCRT64 / MinGW-w64 GCC / GNU Make | ACCEPT |
-
-The latest five-host packaging and installed-runtime closure is `0.6.91.4` (ACCEPT); the earlier `0.6.88.6.1.2.1` four-host source/fixed-state baseline remains accepted. ARM64 platform-level native physics/fixed-state regression is accepted; an optional complete astrophysical real-model comparison (0.6.91.2 Tier 2) remains `NOT_RUN` without external pinned references. The accepted platform matrix is summarized above.
+Build from source only when needed. Use a C++17 compiler, GNU Make,
+CFITSIO development files, pkg-config, and Python development support
+for the full native build. The native build policy is controlled by
+`pyproject.toml` and the setuptools build hook. See
+{doc}`../cpp/build` for build options and
+{doc}`../developer/cross_platform_portability_status` for qualification scope.
+The optional full-model ARM64 comparison remains `NOT_RUN`.
 
 ### Linux
 
@@ -98,17 +106,20 @@ make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=macos
 
 The qualified macOS build uses Apple Clang, `.dylib` libraries, `@rpath` install names, and `@loader_path` sibling discovery.
 
-### Windows
+For Windows-specific source compilation, see {doc}`../developer/windows_source_compilation`.
 
-Use an **MSYS2 UCRT64** terminal. The accepted dependency set and detailed build/run instructions are in {doc}`windows_installation_and_usage`.
+### Build the Python package from source
 
-The normal build is:
+For a source checkout on Linux or another compatible POSIX environment:
 
 ```bash
-make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=windows
+python -m pip install .
 ```
 
-Windows MPI is not part of the accepted Windows contract.
+To require native compilation, use `XSTAR_TOOLS_NATIVE=required python -m pip install .`.
+To request a Python-only installation, use `XSTAR_TOOLS_NATIVE=off python -m pip install .`.
+`XSTAR_TOOLS_NATIVE_JOBS=N` controls Make parallelism. See the developer
+packaging guide for platform-specific build environments.
 
 ## Optional MPI build
 
@@ -136,21 +147,6 @@ For documentation dependencies:
 
 ```bash
 python -m pip install -e '.[docs]'
-```
-
-## Verify the installation
-
-```bash
-xstar-tools version
-xstar-tools backends
-xstar-tools doctor
-```
-
-For native binaries:
-
-```bash
-src/xstar_tools/xstar/cpp/xstar-cpp --version
-src/xstar_tools/xstar/cpp/xstar-cpp --abi
 ```
 
 ## Atomic data is separate

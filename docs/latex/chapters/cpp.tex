@@ -76,17 +76,7 @@ make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=macos
 
 The accepted build uses \xtcode{.\allowbreak{}dylib}, \xtcode{@rpath}, and \xtcode{@loader\_\allowbreak{}path} conventions.
 
-\paragraph{Windows}\label{doc-cpp-build--windows}
-
-From an MSYS2 UCRT64 terminal:
-
-\begin{lstlisting}[language=bash]
-make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=windows
-\end{lstlisting}
-
-Windows builds \xtcode{.\allowbreak{}dll}, \xtcode{.\allowbreak{}dll.\allowbreak{}a}, and \xtcode{.\allowbreak{}exe} artifacts and uses the qualified Win32 process backend. See \hyperref[doc-user-windows_installation_and_usage]{{Windows native installation and usage}} for packages and examples.
-
-Windows MPI is intentionally out of scope.
+Windows-specific source-build setup is in \hyperref[doc-developer-windows_source_compilation]{Windows native source compilation}. Windows MPI is outside the supported contract.
 
 \subsubsection{Optional MPI build}\label{doc-cpp-build--optional-mpi-build}
 

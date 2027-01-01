@@ -59,17 +59,7 @@ make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=macos
 
 The accepted build uses `.dylib`, `@rpath`, and `@loader_path` conventions.
 
-### Windows
-
-From an MSYS2 UCRT64 terminal:
-
-```bash
-make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=windows
-```
-
-Windows builds `.dll`, `.dll.a`, and `.exe` artifacts and uses the qualified Win32 process backend. See {doc}`../user/windows_installation_and_usage` for packages and examples.
-
-Windows MPI is intentionally out of scope.
+Windows-specific source-build setup is in {doc}`../developer/windows_source_compilation`. Windows MPI is outside the supported contract.
 
 ## Optional MPI build
 

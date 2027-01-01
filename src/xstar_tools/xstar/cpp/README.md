@@ -89,36 +89,7 @@ make -j4 PLATFORM=macos
 
 The qualified Darwin build uses Apple Clang, `.dylib` shared libraries, `@rpath` install names, and `@loader_path` sibling-library lookup.
 
-### Windows / MSYS2 UCRT64
-
-Use an **MSYS2 UCRT64** terminal. Install the normal native toolchain:
-
-```bash
-pacman -S --needed \
-  make \
-  mingw-w64-ucrt-x86_64-gcc \
-  mingw-w64-ucrt-x86_64-binutils \
-  mingw-w64-ucrt-x86_64-cfitsio \
-  mingw-w64-ucrt-x86_64-pkgconf \
-  mingw-w64-ucrt-x86_64-python \
-  mingw-w64-ucrt-x86_64-python-pytest
-```
-
-Build:
-
-```bash
-make -j4 PLATFORM=windows
-```
-
-Windows produces `.dll`, `.dll.a`, and `.exe` files. The Win32 process backend uses `CreateProcessW` rather than emulating `fork`.
-
-For a standalone-only build:
-
-```bash
-make -j4 PLATFORM=windows xstar-cpp.exe
-```
-
-See `../../../../docs/user/windows_installation_and_usage.md` for the complete Windows guide.
+For Windows toolchain setup, build commands, DLL discovery, and qualification, see [Windows native source compilation](../../../../docs/developer/windows_source_compilation.md).
 
 ## `xstar-cpp`: one XSTAR calculation
 

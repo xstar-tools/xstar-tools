@@ -3,7 +3,7 @@
 
 \section{User guide}\label{doc-user-index}
 
-Start here to install \xtcode{xstar-\allowbreak{}tools}, configure XSTAR atomic data, run a model, build XSPEC tables, choose an execution backend, or inspect outputs.
+Linux is the primary scientific computing and HPC platform; macOS and Windows are additional supported platforms. Start here to install \xtcode{xstar-\allowbreak{}tools}, configure XSTAR atomic data, run a model, build XSPEC tables, choose an execution backend, or inspect outputs.
 
 For Python applications, continue with the \hyperref[doc-python-index]{{Python guide}} guide. For direct native executables, see \hyperref[doc-cpp-index]{{C++ and native CLI reference}}.
 
@@ -11,77 +11,64 @@ For Python applications, continue with the \hyperref[doc-python-index]{{Python g
 
 \subsection{Installation}\label{doc-user-installation}
 
-\xtcode{pyproject.\allowbreak{}toml} is the authoritative Python package metadata/build configuration. The small \xtcode{setup.\allowbreak{}py} file exists only to register the native setuptools build hook.
+Linux (x86-64 and ARM64) is the primary platform for scientific modeling, development, and HPC. macOS and Windows are also supported for ordinary non-MPI use. Install a binary package unless you need to build or modify the native source.
 
-The established release-wheel policy targets CPython 3.9--3.14 on Linux x86\_64 (\xtcode{manylinux\_\allowbreak{}2\_\allowbreak{}28\_\allowbreak{}x86\_\allowbreak{}64}), macOS arm64/x86\_64 (\xtcode{macosx\_\allowbreak{}11\_\allowbreak{}0\_\allowbreak{}*}), and Windows AMD64 (\xtcode{win\_\allowbreak{}amd64}). Linux aarch64 (\xtcode{manylinux\_\allowbreak{}2\_\allowbreak{}28\_\allowbreak{}aarch64}) was additionally qualified for CPython 3.11/3.13 in 0.6.91.3 and as part of the \textbf{five-host CPython 3.13 cross-platform closure (0.6.91.4, ACCEPT)}. The full Linux ARM64 CPython 3.9--3.14 release matrix has not yet been independently confirmed. \xtcode{0.\allowbreak{}6.\allowbreak{}89.\allowbreak{}5\space{}\allowbreak{}—\space{}\allowbreak{}PYPI\_\allowbreak{}CROSS\_\allowbreak{}PLATFORM\_\allowbreak{}RELEASE\_\allowbreak{}CLOSURE} is the historical first cross-platform PyPI release baseline. The frozen science revision and public ABIs are unchanged. Qualification of candidate wheels does not establish their publication or availability from PyPI.
+\subsubsection{Conda-forge}\label{doc-user-installation--conda-packaging}
 
-The PyPI Linux, macOS, and Windows binary profiles omit the optional standalone Python-embedding plugin so distributable wheels do not acquire a Python-runtime library dependency. The default source/native installation profile remains full. Python-driven \xtcode{zone-\allowbreak{}cpp}, the public C API, \xtcode{xstar-\allowbreak{}cpp}, and XSTAR2XSPEC executables remain present. MPI remains opt-in and \xtcode{atdb.\allowbreak{}fits} remains external. Package metadata uses the SPDX expression \xtcode{GPL-\allowbreak{}3.\allowbreak{}0-\allowbreak{}only} and ships the GNU GPL Version 3 \xtcode{LICENSE} file. Native macOS and Windows release wheels are built/tested on GitHub-hosted runners; local access to those operating systems is not required.
-
-\subsubsection{Python package installation}\label{doc-user-installation--python-package-installation}
-
-For a released package:
-
-\begin{lstlisting}[language=bash]
-python -m pip install xstar-tools
-\end{lstlisting}
-
-For a source archive or checkout:
-
-\begin{lstlisting}[language=bash]
-python -m pip install .
-\end{lstlisting}
-
-A Python-only installation is explicit:
-
-\begin{lstlisting}[language=bash]
-XSTAR_TOOLS_NATIVE=off python -m pip install .
-\end{lstlisting}
-
-To require native compilation instead of allowing fallback:
-
-\begin{lstlisting}[language=bash]
-XSTAR_TOOLS_NATIVE=required python -m pip install .
-\end{lstlisting}
-
-The native packaging hook stages \xtcode{xstar-\allowbreak{}cpp}, \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}initable}, \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}table}, and \xtcode{xstar-\allowbreak{}xspec} plus their platform-native shared libraries. It does not stage \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi}, and it does not bundle \xtcode{atdb.\allowbreak{}fits}.
-
-\xtcode{XSTAR\_\allowbreak{}TOOLS\_\allowbreak{}NATIVE\_\allowbreak{}JOBS=\allowbreak{}N} controls Make parallelism used by the Python build hook.
-
-The wheel/packaging policy is separate from the direct native source-build qualification described below; do not infer source-build support from an older wheel-policy milestone.
-
-\subsubsection{Conda packaging}\label{doc-user-installation--conda-packaging}
-
-\xtcode{0.\allowbreak{}6.\allowbreak{}90.\allowbreak{}1\space{}\allowbreak{}—\space{}\allowbreak{}CONDA\_\allowbreak{}NATIVE\_\allowbreak{}HOST\_\allowbreak{}QUALIFICATION} qualifies the refreshed conda-forge v1 recipe natively on Linux x86\_64, macOS arm64, and macOS Intel x86\_64. CFITSIO is resolved from the conda environment rather than vendored. MPI, the standalone Python-embedding plugin, and \xtcode{atdb.\allowbreak{}fits} are not part of the ordinary conda package. Windows conda packages are not supported. Windows native support remains on the accepted PyPI/MSYS2 UCRT64/MinGW-w64 path; MSVC and Windows MPI are not planned.
-
-The public conda-forge package is available now. Install with:
+Install in an activated Conda environment:
 
 \begin{lstlisting}[language=bash]
 conda install -c conda-forge xstar-tools
 \end{lstlisting}
 
-Conda-forge publishes packages for \xtcode{linux-\allowbreak{}64}, \xtcode{linux-\allowbreak{}aarch64}, \xtcode{osx-\allowbreak{}arm64}, and \xtcode{osx-\allowbreak{}64}. Linux ARM64 (\xtcode{linux-\allowbreak{}aarch64}) enablement was accepted in 0.6.91.5; a public-channel \xtcode{conda\space{}\allowbreak{}search} confirmed version \xtcode{0.\allowbreak{}6.\allowbreak{}90.\allowbreak{}5.\allowbreak{}8} for Python 3.11--3.15. This is a distribution-platform acceptance, distinct from the version of the current source tree and from full scientific model validation. Check the conda-forge channel for the latest build on each platform. See \hyperref[doc-developer-conda_linux_arm64_0_6_91_5]{{0.6.91.5 --- CONDA\_FORGE\_LINUX\_ARM64\_ENABLEMENT}}.
-
-\subsubsection{Native source builds}\label{doc-user-installation--native-source-builds}
-
-The current accepted non-MPI source and wheel qualification covers five native architectures (with CPython 3.13 in the five-host wheel closure):
+The supported build platforms are:
 
 \begingroup\small
-\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.26\linewidth-1.04\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.37\linewidth-1.48\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.37\linewidth-1.48\tabcolsep\relax}@{}}
-\toprule\noalign{}
-Platform & Toolchain & Status \\
-\midrule\noalign{}
+\begin{longtable}{@{}lll@{}}
+\toprule
+Platform & Native/PyPI qualification & Conda-forge target \\
+\midrule
 \endhead
-\bottomrule\noalign{}
+\bottomrule
 \endlastfoot
-Linux x86\_64 & GCC / GNU Make & ACCEPT \\
-Linux aarch64 (ARM64) & GCC / GNU Make & ACCEPT: 0.6.91.1 build; 0.6.91.3/\allowbreak{}0.6.91.4 packaging/\allowbreak{}runtime \\
-macOS arm64 & Apple Clang / GNU Make & ACCEPT \\
-macOS x86\_64 & Apple Clang / GNU Make & ACCEPT \\
-Windows x86\_64 & MSYS2 UCRT64 / MinGW-w64 GCC / GNU Make & ACCEPT \\
+Linux x86-64 & Accepted & \xtcode{linux-64} \\
+Linux ARM64 & Accepted & \xtcode{linux-aarch64} \\
+macOS Intel & Accepted & \xtcode{osx-64} \\
+macOS Apple Silicon & Accepted & \xtcode{osx-arm64} \\
+Windows x86-64 & Accepted & \xtcode{win-64} (CI accepted) \\
 \end{longtable}
 \endgroup
 
-The latest five-host packaging and installed-runtime closure is \xtcode{0.\allowbreak{}6.\allowbreak{}91.\allowbreak{}4} (ACCEPT); the earlier \xtcode{0.\allowbreak{}6.\allowbreak{}88.\allowbreak{}6.\allowbreak{}1.\allowbreak{}2.\allowbreak{}1} four-host source/fixed-state baseline remains accepted. ARM64 platform-level native physics/fixed-state regression is accepted; an optional complete astrophysical real-model comparison (0.6.91.2 Tier 2) remains \xtcode{NOT\_\allowbreak{}RUN} without external pinned references. The accepted platform matrix is summarized above.
+Windows binary users do not need to install MinGW or MSYS2 separately. Conda resolves CFITSIO and compiler-runtime dependencies. Check the \href{https://anaconda.org/conda-forge/xstar-tools/files}{conda-forge package files} for published builds; Windows CI passed and PR \#12 was merged. Platform qualification and publication are separate. See \hyperref[doc-developer-conda_packaging]{Conda packaging}.
+
+\subsubsection{PyPI}\label{doc-user-installation--python-package-installation}
+
+Python 3.9 or newer is required. Install a published binary wheel:
+
+\begin{lstlisting}[language=bash]
+python -m pip install --only-binary=:all: xstar-tools
+\end{lstlisting}
+
+Ordinary release wheels include the native non-MPI runtime and repaired dependencies; a separate compiler is not needed. The full wheel release matrix targets CPython 3.9--3.14; the five-platform installed-runtime closure (0.6.91.4) qualified CPython 3.13, and Linux ARM64 was also qualified for CPython 3.11. Check PyPI for published wheels matching your platform and interpreter. See \hyperref[doc-developer-packaging]{Packaging and native-wheel policy}.
+
+Both binary distributions retain \xtcode{zone-cpp}, the public C API, \xtcode{xstar-cpp}, and XSTAR2XSPEC executables. They omit the optional standalone Python-embedding plugin and MPI. The atomic database remains external.
+
+\subsubsection{Verify the installation}\label{doc-user-installation--verify-the-installation}
+
+From the activated environment:
+
+\begin{lstlisting}[language=bash]
+xstar-tools version
+xstar-tools backends
+xstar-cpp --version
+xstar-cpp --abi
+xstar-xspec --version
+xstar-tools doctor --require zone-cpp --json
+\end{lstlisting}
+
+\subsubsection{Native source builds}\label{doc-user-installation--native-source-builds}
+
+Build from source only when needed. Use a C++17 compiler, GNU Make, CFITSIO development files, pkg-config, and Python development support for the full native build. The build policy is controlled by \xtcode{pyproject.toml} and the setuptools build hook. See \hyperref[doc-cpp-build]{Native build} and \hyperref[doc-developer-cross_platform_portability_status]{Cross-platform portability status}. The optional full-model ARM64 comparison remains \xtcode{NOT\_RUN}.
 
 \paragraph{Linux}\label{doc-user-installation--linux}
 
@@ -124,17 +111,24 @@ make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=macos
 
 The qualified macOS build uses Apple Clang, \xtcode{.\allowbreak{}dylib} libraries, \xtcode{@rpath} install names, and \xtcode{@loader\_\allowbreak{}path} sibling discovery.
 
-\paragraph{Windows}\label{doc-user-installation--windows}
+For Windows-specific source compilation, see \hyperref[doc-developer-windows_source_compilation]{Windows native source compilation}.
 
-Use an \textbf{MSYS2 UCRT64} terminal. The accepted dependency set and detailed build/run instructions are in \hyperref[doc-user-windows_installation_and_usage]{{Windows native installation and usage}}.
+\paragraph{Build the Python package from source}
 
-The normal build is:
+For a source checkout on Linux or another compatible POSIX environment:
 
 \begin{lstlisting}[language=bash]
-make -C src/xstar_tools/xstar/cpp -j4 PLATFORM=windows
+python -m pip install .
 \end{lstlisting}
 
-Windows MPI is not part of the accepted Windows contract.
+To require native compilation or request a Python-only installation, respectively:
+
+\begin{lstlisting}[language=bash]
+XSTAR_TOOLS_NATIVE=required python -m pip install .
+XSTAR_TOOLS_NATIVE=off python -m pip install .
+\end{lstlisting}
+
+\xtcode{XSTAR\_TOOLS\_NATIVE\_JOBS=N} controls Make parallelism. See the developer packaging guide for platform-specific build environments.
 
 \subsubsection{Optional MPI build}\label{doc-user-installation--optional-mpi-build}
 
@@ -164,335 +158,9 @@ For documentation dependencies:
 python -m pip install -e '.[docs]'
 \end{lstlisting}
 
-\subsubsection{Verify the installation}\label{doc-user-installation--verify-the-installation}
-
-\begin{lstlisting}[language=bash]
-xstar-tools version
-xstar-tools backends
-xstar-tools doctor
-\end{lstlisting}
-
-For native binaries:
-
-\begin{lstlisting}[language=bash]
-src/xstar_tools/xstar/cpp/xstar-cpp --version
-src/xstar_tools/xstar/cpp/xstar-cpp --abi
-\end{lstlisting}
-
 \subsubsection{Atomic data is separate}\label{doc-user-installation--atomic-data-is-separate}
 
 \xtcode{atdb.\allowbreak{}fits} and \xtcode{coheat.\allowbreak{}dat} are not silently downloaded as part of a normal model run. See \hyperref[doc-user-atomic_data]{{Atomic-data setup}} for explicit setup and discovery precedence.
-
-\phantomsection\label{doc-user-windows_installation_and_usage--windows-native-installation-and-usage}{}
-
-\subsection{Windows native installation and usage}\label{doc-user-windows_installation_and_usage}
-
-\xtcode{xstar-\allowbreak{}tools} supports a native Windows build through \textbf{MSYS2 UCRT64}, MinGW-w64 GCC, GNU Make, CFITSIO, and pkg-config. The historical four-host source/fixed-state portability baseline, \xtcode{0.\allowbreak{}6.\allowbreak{}88.\allowbreak{}6.\allowbreak{}1.\allowbreak{}2.\allowbreak{}1}, qualified this toolchain; the newer \textbf{five-host CPython 3.13 wheel/installed-runtime closure, \xtcode{0.\allowbreak{}6.\allowbreak{}91.\allowbreak{}4}, is also ACCEPTED}, including Windows UCRT64. Windows passes warning-free native compilation, PE DLL/import-library/export checks, shared-library discovery, the Win32 process layer, local-process XSTAR2XSPEC scheduling, fixed-state same-host determinism and cross-platform reference equivalence, the embedded Python backend, the Python bridge, and the existing regression suite.
-
-Windows MPI is not part of the accepted Windows contract. Use \xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N} for local parallel XSTAR2XSPEC work on Windows. Do not expect \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} to be produced by the Windows build.
-
-The accepted Windows fixed-state run reproduces the canonical FITS payload byte-exactly. Its text products may use CRLF line endings; the qualified cross-platform comparison normalizes line endings and requires exact discrete state plus strict numerical equivalence.
-
-\subsubsection{1. Install MSYS2 and open UCRT64}\label{doc-user-windows_installation_and_usage--install-msys2-and-open-ucrt64}
-
-Install MSYS2 from its normal Windows installer, then open the \textbf{MSYS2 UCRT64} terminal. The shell must report:
-
-\begin{lstlisting}[language=bash]
-echo "$MSYSTEM"
-\end{lstlisting}
-
-with:
-
-\begin{lstlisting}
-UCRT64
-\end{lstlisting}
-
-Do not use the plain MSYS shell for the native XSTAR build.
-
-Update the package database and base installation as needed:
-
-\begin{lstlisting}[language=bash]
-pacman -Syu
-\end{lstlisting}
-
-If MSYS2 asks you to close and reopen the terminal during a full update, do that and rerun the update command until it completes normally.
-
-\subsubsection{2. Install native build dependencies}\label{doc-user-windows_installation_and_usage--install-native-build-dependencies}
-
-For \xtcode{xstar-\allowbreak{}cpp} and the native C++ runtime:
-
-\begin{lstlisting}[language=bash]
-pacman -S --needed \
-  make \
-  mingw-w64-ucrt-x86_64-gcc \
-  mingw-w64-ucrt-x86_64-binutils \
-  mingw-w64-ucrt-x86_64-cfitsio \
-  mingw-w64-ucrt-x86_64-pkgconf
-\end{lstlisting}
-
-For the complete build, embedded Python backend, and qualification tests, also install:
-
-\begin{lstlisting}[language=bash]
-pacman -S --needed \
-  mingw-w64-ucrt-x86_64-python \
-  mingw-w64-ucrt-x86_64-python-pytest
-\end{lstlisting}
-
-Verify the environment:
-
-\begin{lstlisting}[language=bash]
-echo "$MSYSTEM"
-g++ --version
-make --version
-python --version
-pkg-config --modversion cfitsio
-pkg-config --cflags --libs cfitsio
-\end{lstlisting}
-
-\subsubsection{3. Extract a source release}\label{doc-user-windows_installation_and_usage--extract-a-source-release}
-
-Windows drive \xtcode{C:\allowbreak{}} is visible in MSYS2 as \xtcode{/\allowbreak{}c}. For example, if the source archive is in \xtcode{C:\allowbreak{}\textbackslash{}Users\textbackslash{}you\textbackslash{}Downloads}:
-
-\begin{lstlisting}[language=bash]
-cd /c/Users/you/Downloads
-tar -xzf xstar_tools-<version>.tar.gz
-cd xstar_tools-<version>/src/xstar_tools/xstar/cpp
-\end{lstlisting}
-
-For a Git checkout, enter the same \xtcode{src/\allowbreak{}xstar\_\allowbreak{}tools/\allowbreak{}xstar/\allowbreak{}cpp} directory.
-
-\subsubsection{4. Inspect the Windows build contract}\label{doc-user-windows_installation_and_usage--inspect-the-windows-build-contract}
-
-\begin{lstlisting}[language=bash]
-make PLATFORM=windows print-config
-\end{lstlisting}
-
-The important values include:
-
-\begin{lstlisting}
-PLATFORM=windows
-SHLIB_EXT=.dll
-EXEEXT=.exe
-V0682401_PRODUCTION_COMPILER=MINGW64
-\end{lstlisting}
-
-CFITSIO should normally report \xtcode{CFITSIO\_\allowbreak{}DISCOVERY=\allowbreak{}pkg-\allowbreak{}config} in the qualified MSYS2 UCRT64 environment.
-
-\subsubsection{\texorpdfstring{5. Build \xtcode{xstar-\allowbreak{}cpp}}{5. Build }}\label{doc-user-windows_installation_and_usage--build-xstar-cpp}
-
-To build only the standalone native XSTAR frontend and its required DLLs:
-
-\begin{lstlisting}[language=bash]
-make -j4 PLATFORM=windows xstar-cpp.exe
-\end{lstlisting}
-
-To build the complete non-MPI Windows native target set:
-
-\begin{lstlisting}[language=bash]
-make -j4 PLATFORM=windows
-\end{lstlisting}
-
-The build produces executables such as:
-
-\begin{lstlisting}
-xstar-cpp.exe
-xstar_cpp.exe
-xstar-xspec-initable.exe
-xstar-xspec-table.exe
-xstar-xspec.exe
-\end{lstlisting}
-
-and XSTAR DLLs such as:
-
-\begin{lstlisting}
-libxstar_api.dll
-libxstar_production_zone.dll
-libxstar_local_zone.dll
-libxstar_engine.dll
-libxstar_solver.dll
-libxstar_emissivity.dll
-libxstar_opacity.dll
-libxstar_thermal.dll
-\end{lstlisting}
-
-MinGW import libraries use the \xtcode{.\allowbreak{}dll.\allowbreak{}a} suffix.
-
-Check the frontend version:
-
-\begin{lstlisting}[language=bash]
-./xstar-cpp.exe --version
-./xstar-cpp.exe --abi
-\end{lstlisting}
-
-For an initial source-tree run, keep \xtcode{xstar-\allowbreak{}cpp.\allowbreak{}exe} in the same build directory as the generated \xtcode{libxstar\_\allowbreak{}*.\allowbreak{}dll} files.
-
-\subsubsection{6. Configure XSTAR atomic data}\label{doc-user-windows_installation_and_usage--configure-xstar-atomic-data}
-
-A real XSTAR calculation requires \xtcode{atdb.\allowbreak{}fits} and \xtcode{coheat.\allowbreak{}dat}. They are external data and are not bundled into the source archive.
-
-For example, if the files are stored in:
-
-\begin{lstlisting}
-C:\xstar\data\atdb.fits
-C:\xstar\data\coheat.dat
-\end{lstlisting}
-
-then the MSYS2 path is:
-
-\begin{lstlisting}
-/c/xstar/data
-\end{lstlisting}
-
-Verify them:
-
-\begin{lstlisting}[language=bash]
-ls -lh /c/xstar/data/atdb.fits
-ls -lh /c/xstar/data/coheat.dat
-\end{lstlisting}
-
-The clearest first run uses an explicit directory:
-
-\begin{lstlisting}[language=bash]
-./xstar-cpp.exe --data-dir /c/xstar/data ...
-\end{lstlisting}
-
-You can instead set:
-
-\begin{lstlisting}[language=bash]
-export XSTAR_DATA=/c/xstar/data
-\end{lstlisting}
-
-Native discovery also honors the established explicit-file and environment-variable precedence, including \xtcode{XSTAR\_\allowbreak{}ATOMIC\_\allowbreak{}DB}, \xtcode{XSTAR\_\allowbreak{}ATDB\_\allowbreak{}FITS}, \xtcode{XSTAR\_\allowbreak{}COHEAT}, \xtcode{XSTAR\_\allowbreak{}DATA}, and \xtcode{HEADAS/\allowbreak{}refdata} when those locations are configured.
-
-\subsubsection{7. Run a small included example}\label{doc-user-windows_installation_and_usage--run-a-small-included-example}
-
-From \xtcode{src/\allowbreak{}xstar\_\allowbreak{}tools/\allowbreak{}xstar/\allowbreak{}cpp}, a useful first real calculation is the included C5 parameter file:
-
-\begin{lstlisting}[language=bash]
-./xstar-cpp.exe \
-  --input ../../../../qualification/c5_terminal_step_0_6_82_6/params/c5_ne1e8.par \
-  --data-dir /c/xstar/data \
-  --output-dir run_c5_windows
-\end{lstlisting}
-
-Inspect the output directory:
-
-\begin{lstlisting}[language=bash]
-find run_c5_windows -maxdepth 1 -type f -print
-\end{lstlisting}
-
-Depending on the input output-control parameters, products can include files such as \xtcode{xout\_\allowbreak{}step.\allowbreak{}log}, \xtcode{xout\_\allowbreak{}abund1.\allowbreak{}fits}, \xtcode{xout\_\allowbreak{}lines1.\allowbreak{}fits}, \xtcode{xout\_\allowbreak{}rrc1.\allowbreak{}fits}, and \xtcode{xout\_\allowbreak{}spect1.\allowbreak{}fits}.
-
-The broader example file can be run in the same way:
-
-\begin{lstlisting}[language=bash]
-./xstar-cpp.exe \
-  --input ../../../../examples/xstar_example.par \
-  --data-dir /c/xstar/data \
-  --output-dir run_example_windows
-\end{lstlisting}
-
-That example is a more substantial multi-element calculation and is not intended as the fastest smoke test.
-
-\subsubsection{8. Run without a parameter file}\label{doc-user-windows_installation_and_usage--run-without-a-parameter-file}
-
-\xtcode{xstar-\allowbreak{}cpp} also accepts \xtcode{name=\allowbreak{}value} parameters directly. For example:
-
-\begin{lstlisting}[language=bash]
-./xstar-cpp.exe \
-  --data-dir /c/xstar/data \
-  --output-dir run_direct_windows \
-  spectrum=pow spectun=0 trad=-1 \
-  temperature=100 pressure=0.03 density=1e12 \
-  column=1e20 rlrad38=1e6 rlogxi=1 cfrac=0.4 \
-  habund=1 heabund=1 cabund=1 \
-  nabund=0 oabund=0 neabund=0 mgabund=0 \
-  siabund=0 sabund=0 arabund=0 caabund=0 \
-  crabund=0 feabund=0 niabund=0 \
-  modelname=windows_test abundtbl=xdef \
-  nsteps=10 niter=99 lwrite=1 lprint=1 lstep=0 \
-  emult=0.5 taumax=5 xeemin=0.1 critf=1e-6 \
-  vturbi=100 radexp=0 npass=1 ncn2=9999
-\end{lstlisting}
-
-For reproducible science runs, keeping the parameters in a file is usually easier to audit.
-
-\subsubsection{9. Run local-process XSTAR2XSPEC}\label{doc-user-windows_installation_and_usage--run-local-process-xstar2xspec}
-
-Build the complete native target set first:
-
-\begin{lstlisting}[language=bash]
-make -j4 PLATFORM=windows
-\end{lstlisting}
-
-Then run a serial/local grid with \xtcode{xstar-\allowbreak{}xspec.\allowbreak{}exe}:
-
-\begin{lstlisting}[language=bash]
-./xstar-xspec.exe \
-  --input /c/path/to/xstinitable.par \
-  --data-dir /c/xstar/data \
-  --output-dir run_xspec_windows \
-  --processes 2
-\end{lstlisting}
-
-\xtcode{-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}2} means two independent \xtcode{xstar-\allowbreak{}cpp} \textbf{OS processes} may run at the same time. It does not create two XSTAR threads. The Windows process backend uses the qualified Win32 process layer.
-
-Windows MPI remains out of scope. Do not run \xtcode{mpirun\space{}\allowbreak{}xstar-\allowbreak{}xspec.\allowbreak{}exe}; \xtcode{xstar-\allowbreak{}xspec-\allowbreak{}mpi} is the separate POSIX/MPI frontend and is opt-in on supported MPI platforms.
-
-\subsubsection{10. Clean and rebuild}\label{doc-user-windows_installation_and_usage--clean-and-rebuild}
-
-\begin{lstlisting}[language=bash]
-make clean PLATFORM=windows
-make -j4 PLATFORM=windows
-\end{lstlisting}
-
-A strict Windows qualification build is expected to be warning-free.
-
-\subsubsection{11. Common Windows problems}\label{doc-user-windows_installation_and_usage--common-windows-problems}
-
-\paragraph{\texorpdfstring{\xtcode{pkg-\allowbreak{}config} cannot find CFITSIO}{ cannot find CFITSIO}}\label{doc-user-windows_installation_and_usage--pkg-config-cannot-find-cfitsio}
-
-Confirm you are in the UCRT64 shell and that the UCRT64 packages are installed:
-
-\begin{lstlisting}[language=bash]
-echo "$MSYSTEM"
-pacman -Q mingw-w64-ucrt-x86_64-cfitsio
-pkg-config --modversion cfitsio
-\end{lstlisting}
-
-\paragraph{A XSTAR DLL cannot be found}\label{doc-user-windows_installation_and_usage--a-xstar-dll-cannot-be-found}
-
-For source-tree use, run the executable with the generated sibling \xtcode{libxstar\_\allowbreak{}*.\allowbreak{}dll} files still present in the C++ build directory. \xtcode{XSTAR\_\allowbreak{}PLUGIN\_\allowbreak{}PATH} may also point to that directory when explicitly testing plugin discovery.
-
-\paragraph{Atomic data cannot be found}\label{doc-user-windows_installation_and_usage--atomic-data-cannot-be-found}
-
-Use an explicit path first:
-
-\begin{lstlisting}[language=bash]
-./xstar-cpp.exe --data-dir /c/xstar/data ...
-\end{lstlisting}
-
-Then verify both required files exist in that directory.
-
-\paragraph{\texorpdfstring{Embedded Python cannot import \xtcode{ctypes}}{Embedded Python cannot import }}\label{doc-user-windows_installation_and_usage--embedded-python-cannot-import-ctypes}
-
-The accepted Windows embedder registers the initialized Python runtime DLL directory before importing the \xtcode{xstar\_\allowbreak{}tools} Python package. Use the UCRT64 Python package and keep the Python installation consistent with the compiler environment.
-
-\paragraph{Path syntax}\label{doc-user-windows_installation_and_usage--path-syntax}
-
-Inside MSYS2 commands, prefer POSIX-style paths such as \xtcode{/\allowbreak{}c/\allowbreak{}xstar/\allowbreak{}data}. The native code contains explicit Windows path-boundary handling for existing narrow CFITSIO/XSTAR C APIs, but shell commands are easier to reproduce when written in MSYS2 form.
-
-\subsubsection{12. Current qualification checks}\label{doc-user-windows_installation_and_usage--current-qualification-checks}
-
-The historical \xtcode{0.\allowbreak{}6.\allowbreak{}88.\allowbreak{}6.\allowbreak{}1.\allowbreak{}2.\allowbreak{}1} host runner established the accepted Windows portability baseline, but that closed milestone runner is no longer shipped in the lean release tree. Current source releases keep compact active gates instead:
-
-\begin{lstlisting}[language=bash]
-python tools/qualification/check_parity_freeze.py
-python tools/qualification/check_source_concordance.py
-python tools/release/check_release_candidate.py
-\end{lstlisting}
-
-Run the ordinary pytest suite in the same UCRT64 environment for platform/runtime regression coverage. The accepted policy remains: Windows native support uses MSYS2 UCRT64/MinGW-w64; Windows conda packages are unsupported; MSVC and Windows MPI are not planned. Local parallel XSTAR2XSPEC execution remains available through \xtcode{xstar-\allowbreak{}xspec\space{}\allowbreak{}-\allowbreak{}-\allowbreak{}processes\space{}\allowbreak{}N}.
 
 \phantomsection\label{doc-user-cli--command-line-interfaces}{}
 

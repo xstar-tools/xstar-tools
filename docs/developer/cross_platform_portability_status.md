@@ -95,3 +95,7 @@ The accepted MPI implementation is a Linux/macOS/HPC path. Windows MPI is not pl
 ## Conda-forge ARM64
 
 **0.6.91.5 — CONDA_FORGE_LINUX_ARM64_ENABLEMENT is ACCEPTED.** The separate feedstock completed its Linux AArch64 rerender/build cycle and published `linux-aarch64` packages. Public `conda search` confirms `xstar-tools 0.6.90.5.8` for Python 3.11–3.15. This platform-enablement acceptance does not imply that the 0.6.91.5 source release is available through conda-forge or that full-model ARM64 science validation ran. See {doc}`conda_linux_arm64_0_6_91_5`.
+
+## Conda-forge Windows x86-64
+
+Windows x86-64 (`win-64`) is enabled in the conda-forge feedstock; Windows CI passed and [PR #12](https://github.com/conda-forge/xstar-tools-feedstock/pull/12) was merged. Check the channel for published builds before installing. The five-platform Conda build matrix uses the existing non-MPI runtime with external CFITSIO. No separate MinGW or MSYS2 is required for users of a published binary package. See {doc}`conda_packaging` for the Windows build configuration and qualification boundary.
